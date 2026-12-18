@@ -373,8 +373,9 @@ dialog::backdrop{background:#000a}
       <h2>📲 Votación remota del jurado</h2>
       <div id="rSetup">
         <p class="hint" style="margin-top:0">Cada jurado recibe su propio link y vota desde su celular, sin registrarse (solo escribe su nombre). Los votos pasan por tu proyecto gratuito de Supabase. Pasos: 1) crea un proyecto en supabase.com; 2) en <b>SQL Editor</b> pega y ejecuta el archivo <code>supabase/setup.sql</code> de este repositorio; 3) copia aquí la <b>URL</b> y la <b>clave pública</b> (Project Settings → API).</p>
-        <label>URL del proyecto<input id="rUrl" placeholder="https://abcdxyz.supabase.co" autocomplete="off"></label>
-        <label>Clave pública (anon / publishable)<input id="rAnon" autocomplete="off"></label>
+        <p class="hint" id="rPreset" hidden style="margin-top:0">✓ Los datos de Supabase ya vienen cargados desde <code>config.js</code>. Solo pulsa <b>Conectar y crear links</b>.</p>
+        <label id="rUrlL">URL del proyecto<input id="rUrl" placeholder="https://abcdxyz.supabase.co" autocomplete="off"></label>
+        <label id="rAnonL">Clave pública (anon / publishable)<input id="rAnon" autocomplete="off"></label>
         <details><summary class="muted" style="cursor:pointer;font-size:12px">Ya me conecté antes desde otro navegador</summary>
           <label style="margin-top:8px">Clave de administrador (la que generó el primer panel)<input id="rAdmin" autocomplete="off"></label></details>
         <div class="dlg-actions"><button type="button" id="rCancel">Cancelar</button><button type="button" id="rConnect" class="primary">Conectar y crear links</button></div>
@@ -385,7 +386,7 @@ dialog::backdrop{background:#000a}
         <label>Dirección pública de esta página (los links se arman con ella)<input id="rPage" autocomplete="off"></label>
         <div id="rSlots" style="display:flex;flex-direction:column;gap:8px"></div>
         <p class="hint" style="margin:0">Trata cada link como una contraseña: quien lo tenga puede votar como ese jurado. Si se filtra, pulsa <b>Regenerar</b> y el anterior deja de funcionar. Mantén abierto este panel durante el evento: es el que recibe las notas.</p>
-        <div class="dlg-actions"><button type="button" id="rDisc" class="danger" style="margin-right:auto">Desconectar</button><button type="button" id="rClose" class="primary">Cerrar</button></div>
+        <div class="dlg-actions"><button type="button" id="rDisc" class="danger">Desconectar</button><button type="button" id="rCopyAdmin" title="Para abrir este panel en otro computador: pégala en “Ya me conecté antes desde otro navegador”" style="margin-right:auto">🔑 Copiar clave de administrador</button><button type="button" id="rClose" class="primary">Cerrar</button></div>
       </div>
       <div id="rMsg" class="rmsg"></div>
     </div>
@@ -416,6 +417,7 @@ dialog::backdrop{background:#000a}
   <div class="fs-hint" id="fsHint">Doble clic o tecla F para pantalla completa</div>
 </div>
 
+<script src="config.js"></script>
 <script>
 (function(){
 'use strict';
@@ -1053,6 +1055,8 @@ function renderRemote(){
 function rMsg(t,cls){const el=$('#rMsg');el.textContent=t||'';el.className='rmsg'+(cls?' '+cls:'');}
 function initRemoteUi(){
   const dlg=$('#dlgRemote');
+  const C=window.APLAUSOMETRO_SUPABASE||{};
+  if(C.url&&C.anonKey){$('#rUrl').value=C.url;$('#rAnon').value=C.anonKey;$('#rUrlL').hidden=$('#rAnonL').hidden=true;$('#rPreset').hidden=false;}
   $('#btnRemote').onclick=()=>{rMsg('');dlg.showModal();renderRemote();};
   $('#rCancel').onclick=$('#rClose').onclick=()=>dlg.close();
   $('#rConnect').onclick=async()=>{
@@ -1077,6 +1081,10 @@ function initRemoteUi(){
         remote.tokens=t;remote.names[i]=null;rsave();rMsg('Link regenerado.','ok');await remotePull();renderRemote();}
       catch(err){rMsg(rerrText(err),'bad');}}
   });
+  $('#rCopyAdmin').onclick=async()=>{
+    try{await navigator.clipboard.writeText(remote.adminKey);rMsg('Clave de administrador copiada. Guárdala en un lugar seguro: con ella abres este panel en otro computador.','ok');}
+    catch(e){prompt('Copia tu clave de administrador:',remote.adminKey);}
+  };
   $('#rDisc').onclick=()=>{
     if(!confirm('¿Desconectar la votación remota en este navegador? No se borra nada en Supabase. Si quieres reconectar luego sin perder los links, guarda tu clave de administrador:\n\n'+remote.adminKey))return;
     remote=null;try{localStorage.removeItem(RKEY);}catch(e){}rinfo.slots=[];$('#rSlots').dataset.h='';renderRemote();
@@ -1134,7 +1142,7 @@ function initJury(){
     try{
       const prev=target()&&target().id;
       data=await rpc(cfg,'jury_get',{p_token:token});net='';
-      (data.votes||[]).forEach(v=>{votes[v.pid]=v.score;});
+      for(const k in votes)delete votes[k];(data.votes||[]).forEach(v=>{votes[v.pid]=v.score;});
       const now=target()&&target().id;
       if(!sending&&now!==prev)resetSel();
       else if(sel==null&&now&&votes[now]!=null&&!msg)sel=votes[now];
