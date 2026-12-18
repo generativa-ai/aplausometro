@@ -1,0 +1,46 @@
+rules_version = '2';
+
+// Reglas de seguridad del Aplausómetro.
+// Antes de publicarlas, reemplaza ADMIN_EMAIL por el correo del usuario admin
+// que creaste en Firebase Authentication (Email/contraseña).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null && request.auth.token.email == 'ADMIN_EMAIL';
+    }
+
+    // Un jurado puede votar si su link (clave) existe y corresponde a su número de jurado,
+    // y si la votación sigue abierta (el admin no ha mostrado el ranking final).
+    // El id del voto es <participante>_<jurado>_<clave>, así nadie puede leer el voto (ni la clave) de otro jurado.
+    function validJurorVote(eventId, voteId) {
+      let d = request.resource.data;
+      let parts = voteId.split('_');
+      let keyPath = /databases/$(database)/documents/events/$(eventId)/jurorKeys/$(parts[2]);
+      return d.keys().hasOnly(['pid', 'j', 'v', 'at'])
+        && d.pid is string && d.j is int
+        && parts.size() == 3 && parts[0] == d.pid && parts[1] == string(d.j)
+        && (d.v == null || (d.v is int && d.v >= 1 && d.v <= 10))
+        && exists(keyPath) && get(keyPath).data.j == d.j
+        && get(/databases/$(database)/documents/events/$(eventId)).data.stage.phase != 'ranking';
+    }
+
+    match /events/{eventId} {
+      // Estado del evento: lo leen el panel y los jurados; solo el admin lo modifica.
+      allow read: if true;
+      allow write: if isAdmin();
+
+      // Claves de los links del jurado: solo el admin.
+      match /jurorKeys/{key} {
+        allow read, write: if isAdmin();
+      }
+
+      // Votos: cada jurado lee y escribe solo su voto (por participante); el admin ve todos y puede borrarlos.
+      match /votes/{voteId} {
+        allow get: if true;
+        allow list, delete: if isAdmin();
+        allow create, update: if isAdmin() || validJurorVote(eventId, voteId);
+      }
+    }
+  }
+}

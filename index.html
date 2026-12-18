@@ -186,6 +186,22 @@ dialog::backdrop{background:#000a}
 .fs-hint{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#000c;color:#fff;padding:10px 18px;border-radius:99px;font-size:14px;z-index:10;transition:opacity .6s}
 .fs-hint.gone{opacity:0;pointer-events:none}
 
+.cloud-pill{font-size:12px;padding:6px 10px;border-radius:99px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);display:inline-flex;gap:8px;align-items:center}
+.cloud-pill.on{color:#86efac;border-color:#1f4d33}
+.cloud-pill.err{color:#fca5a5;border-color:#5b2a2a}
+.cloud-pill button{padding:2px 8px;font-size:11px}
+.overlay{position:fixed;inset:0;background:#0b0d11f2;display:grid;place-items:center;z-index:50;padding:16px}
+.login-card{width:min(380px,100%);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:10px;text-align:center}
+.login-card h2{margin:0;font-size:18px}
+.login-err{color:#fca5a5;font-size:13px;min-height:1em}
+.jlink{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);margin-bottom:6px}
+.jlink .nm{font-weight:650}
+.jlink .url{font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jlink .row{gap:4px}
+.sm-link{padding:5px 10px;font-size:12px;border:1px solid var(--line);border-radius:8px;color:var(--text);text-decoration:none;background:var(--panel2)}
+.sm-link:hover{border-color:#4a5262}
+.qr-box{background:#fff;padding:14px;border-radius:12px;line-height:0}
+.qr-box svg{width:min(300px,70vw);height:auto}
 @keyframes blink{to{opacity:.25}}
 @keyframes pulse{from{transform:scale(1)}to{transform:scale(1.07)}}
 @keyframes pop{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
@@ -202,6 +218,7 @@ dialog::backdrop{background:#000a}
       <div><div class="ev-title" id="evTitle"></div><div class="ev-sub">Aplausómetro · Panel de control</div></div>
     </div>
     <div class="row">
+      <span id="cloudPill" class="cloud-pill" hidden></span>
       <button id="btnOpenScreen" class="primary">🖥 Abrir pantalla del público</button>
       <button id="btnFull" title="Pone la vista del público en pantalla completa en esta misma ventana (tecla F)">⛶ Pantalla completa aquí</button>
       <button id="btnSettings">⚙ Ajustes</button>
@@ -219,6 +236,15 @@ dialog::backdrop{background:#000a}
           <button class="primary full" type="submit">＋ Agregar participante</button>
         </form>
         <ol id="pList" class="plist"></ol>
+      </div>
+
+      <div class="card" id="juryLinksCard" hidden>
+        <h2>Links del jurado <span class="count" id="juryLinksState"></span></h2>
+        <div id="juryLinks"></div>
+        <div class="row" style="margin-top:10px;justify-content:space-between">
+          <span class="hint" style="margin:0">Cada jurado vota desde su celular. Las notas llegan solas al panel.</span>
+          <button id="btnRegenLinks" class="sm danger">↻ Generar links nuevos</button>
+        </div>
       </div>
 
       <div class="card">
@@ -345,12 +371,38 @@ dialog::backdrop{background:#000a}
   </dialog>
 </div>
 
+<div id="loginOverlay" class="overlay" hidden>
+  <form class="login-card" id="loginForm" autocomplete="on">
+    <div class="brand-mark" style="margin:0 auto 8px">👏</div>
+    <h2>Aplausómetro · Admin</h2>
+    <p class="muted" style="margin:0 0 6px">Entra con el usuario admin de Firebase para conectar el panel a la base y habilitar los links del jurado.</p>
+    <input name="email" type="email" placeholder="Correo" required autocomplete="username">
+    <input name="password" type="password" placeholder="Contraseña" required autocomplete="current-password">
+    <div class="login-err" id="loginErr"></div>
+    <button class="primary big" type="submit">Entrar</button>
+    <div class="row" style="justify-content:space-between">
+      <button type="button" class="ic" id="btnForgot">Olvidé mi contraseña</button>
+      <button type="button" class="ic" id="btnLocal">Usar sin conexión</button>
+    </div>
+  </form>
+</div>
+
+<dialog id="dlgQr">
+  <div class="dlg" style="align-items:center;text-align:center">
+    <h2 id="qrTitle"></h2>
+    <div id="qrBox" class="qr-box"></div>
+    <div class="muted" style="font-size:12px;word-break:break-all" id="qrUrl"></div>
+    <form method="dialog"><button class="primary">Cerrar</button></form>
+  </div>
+</dialog>
+
 <!-- ================= PANTALLA PÚBLICO ================= -->
 <div id="screenApp" hidden>
   <div class="stage full" id="screenStage"></div>
   <div class="fs-hint" id="fsHint">Doble clic o tecla F para pantalla completa</div>
 </div>
 
+<script src="config.js"></script>
 <script>
 (function(){
 'use strict';
@@ -359,7 +411,7 @@ const IS_SCREEN=new URLSearchParams(location.search).get('view')==='screen';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const uid=()=>Math.random().toString(36).slice(2,10);
+const uid=()=>Math.random().toString(36).slice(2,10).replace(/[^a-z0-9]/g,'x');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const f1=v=>(v==null||isNaN(v))?'—':v.toFixed(1);
 
@@ -402,7 +454,17 @@ if(bc)bc.onmessage=e=>onMsg(e.data);
 window.addEventListener('message',e=>onMsg(e.data));
 window.addEventListener('storage',e=>{if(IS_SCREEN&&e.key===KEY){state=load();renderScreen();}});
 
-function commit(){save();send({t:'state',s:state});renderAll();}
+const SESSION=uid()+uid();
+const hooks={};
+function commit(opts){
+  // opts.local: no subir a la nube · opts.quiet: no es un cambio del usuario (no marca la hora de modificación)
+  if(!(opts&&opts.quiet)){state.updatedAt=Date.now();state.writer=SESSION;}
+  save();send({t:'state',s:state});renderAll();
+  if(hooks.push&&!(opts&&opts.local))hooks.push();
+}
+// Acceso para admin-cloud.js
+window.__app={get state(){return state;},set state(v){state=merge(defaults(),v);},SESSION,hooks,commit,save,renderAll,getP,
+  sendScreen:()=>send({t:'state',s:state}),get busy(){return busy;}};
 
 /* ---------------- Puntajes ---------------- */
 function getP(id){return state.participants.find(p=>p.id===id)||null;}
@@ -600,7 +662,9 @@ function showResult(){
 }
 function setJury(i,v){
   const p=getP(state.stage.pid);if(!p)return;p.jury=p.jury||[null,null,null];
-  p.jury[i]=p.jury[i]===v?null:v;commit();
+  p.jury[i]=p.jury[i]===v?null:v;
+  if(hooks.vote)hooks.vote(p.id,i,p.jury[i]);
+  commit();
 }
 function toggleFs(el){
   if(document.fullscreenElement){document.exitFullscreen();return;}
@@ -750,6 +814,7 @@ function renderAll(){
   document.title='Aplausómetro · '+s.title;
   renderList();renderControl();renderRank();renderMic();renderButtons();
   renderStage($('#previewStage'));
+  if(hooks.afterRender)hooks.afterRender();
 }
 function renderScreen(){applyTheme();renderStage($('#screenStage'));}
 function renderList(){
@@ -793,7 +858,7 @@ function renderControl(){
     const max=s.juryMax;const j=p.jury||[null,null,null];const js=juryStats(p);
     $('#juryBox').innerHTML=s.juryNames.map((nm,i)=>`<div class="jrow"><div class="jname" title="${esc(nm)}">${esc(nm)}</div>
       <div class="jbtns" style="grid-template-columns:repeat(${max},1fr)">${Array.from({length:max},(_,k)=>k+1).map(v=>`<button data-j="${i}" data-v="${v}" class="${j[i]===v?'on':''}">${v}</button>`).join('')}</div></div>`).join('')
-      +`<div class="jtotal">Total jurado: <b>${js.sum}</b> / ${js.count*max||3*max}${js.count<3?` · <span style="color:#fcd34d">faltan ${3-js.count} nota${3-js.count>1?'s':''}</span>`:' ✓'}${js.pct!=null?` · equivale a <b>${f1(js.pct)}</b>/100`:''}</div>`;
+      +`<div class="jtotal">${hooks.vote?'☁ Las notas llegan desde los celulares del jurado; también puedes marcarlas aquí. ':''}Total jurado: <b>${js.sum}</b> / ${js.count*max||3*max}${js.count<3?` · <span style="color:#fcd34d">faltan ${3-js.count} nota${3-js.count>1?'s':''}</span>`:' ✓'}${js.pct!=null?` · equivale a <b>${f1(js.pct)}</b>/100`:''}</div>`;
   }
   // Revelación del podio
   const rb=$('#revealBox');
@@ -922,13 +987,17 @@ function initAdmin(){
   $('#btnCalTest').onclick=()=>runApplause(true);
   $('#btnCsv').onclick=exportCsv;
   $('#btnClearScores').onclick=()=>{
-    if(busy||!confirm('¿Borrar todos los puntajes (aplausos y jurado)? Los participantes se conservan. Útil después de un ensayo.'))return;
+    if(busy||!confirm('¿Borrar todos los puntajes (aplausos y votos del jurado)? Los participantes se conservan. Útil después de un ensayo.'))return;
     state.participants.forEach(p=>{p.applause=null;p.jury=[null,null,null];});
-    Object.assign(state.stage,{phase:'welcome',pid:null,reveal:0});resetTimer();commit();
+    Object.assign(state.stage,{phase:'welcome',pid:null,reveal:0});resetTimer();
+    if(hooks.clearVotes)hooks.clearVotes();
+    commit();
   };
   $('#btnClearAll').onclick=()=>{
-    if(busy||!confirm('¿Borrar TODO: participantes y puntajes? Los ajustes y la calibración se conservan.'))return;
-    state.participants=[];Object.assign(state.stage,{phase:'welcome',pid:null,reveal:0});resetTimer();commit();
+    if(busy||!confirm('¿Borrar TODO: participantes, puntajes y votos del jurado? Los ajustes, la calibración y los links del jurado se conservan.'))return;
+    state.participants=[];Object.assign(state.stage,{phase:'welcome',pid:null,reveal:0});resetTimer();
+    if(hooks.clearVotes)hooks.clearVotes();
+    commit();
   };
 
   // Ajustes
@@ -995,7 +1064,7 @@ function initAdmin(){
   if(st.timer.endsAt&&st.timer.endsAt<Date.now()){st.timer.endsAt=null;st.timer.remainingMs=0;}
   if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)navigator.mediaDevices.addEventListener('devicechange',listDevices);
   listDevices();
-  commit();
+  commit({local:true,quiet:true});
 }
 
 function initScreen(){
@@ -1010,5 +1079,6 @@ setInterval(()=>{stageRoots().forEach(stageTick);},100);
 if(IS_SCREEN)initScreen();else initAdmin();
 })();
 </script>
+<script type="module" src="admin-cloud.js"></script>
 </body>
 </html>
