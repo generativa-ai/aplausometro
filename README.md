@@ -15,6 +15,17 @@ GitHub Pages o abierto como archivo local (sin internet).
    - ¿Hay que votar o corregir las notas de una startup que ya pasó? Pulsa **⚖ Jurado** en su fila: el panel del jurado cambia a esa startup sin tocar la pantalla del público ni el cronómetro. **↩ Volver al que está en escena** regresa al participante actual.
 5. **Ranking final** → **Revelar** 3.º, 2.º, ganador y tabla completa (R).
 
+## Votación remota del jurado (opcional)
+
+Cada jurado vota desde su celular con su propio link, sin registrarse: solo escribe su nombre. Las notas llegan solas al panel y se suman al ranking.
+
+1. Crea un proyecto gratis en [supabase.com](https://supabase.com).
+2. En **SQL Editor** pega y ejecuta `supabase/setup.sql` (se puede volver a ejecutar sin problema).
+3. En el panel pulsa **📲 Jurado remoto**, pega la **URL** del proyecto y la **clave pública** (anon/publishable, en Project Settings → API) y pulsa **Conectar y crear links**. Nunca uses la clave `service_role`.
+4. Copia o envía por WhatsApp el link de cada jurado. Abre el panel desde la página publicada (https) para que los links funcionen; si estás en un archivo local, escribe ahí la dirección pública.
+
+Seguridad: las tablas de Supabase quedan cerradas (RLS) y todo pasa por funciones que validan una clave. Cada jurado tiene un token aleatorio de 128 bits (solo se guarda su hash) y el panel una clave de administrador que queda en tu navegador. Trata cada link como una contraseña: **Regenerar** invalida el anterior. Se puede cerrar la votación con el interruptor del panel. El panel debe seguir abierto durante el evento porque es quien recibe las notas.
+
 ## Puntaje
 
 - Aplausos (0–100) = 70 % nivel promedio + 30 % pico sostenido (ventana de 0,5 s).

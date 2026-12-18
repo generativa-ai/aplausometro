@@ -192,6 +192,37 @@ dialog::backdrop{background:#000a}
 
 @keyframes blink{to{opacity:.25}}
 @keyframes pulse{from{transform:scale(1)}to{transform:scale(1.07)}}
+
+/* Votación remota */
+#juryApp{max-width:520px;margin:0 auto;padding:14px 14px 40px}
+#juryApp .jhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+#juryApp .jhead .ev{font-weight:700;font-size:16px}
+#juryApp .jhead .me{font-size:12px;color:var(--muted);text-align:right}
+#juryApp .jcard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+#juryApp .jtag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#fff;background:var(--accent);border-radius:99px;padding:2px 9px;margin-bottom:8px}
+#juryApp .jtag.off{background:var(--panel2);color:var(--muted);border:1px solid var(--line)}
+#juryApp .jstart{font-size:24px;font-weight:800;line-height:1.15;word-break:break-word}
+#juryApp .jpres{color:var(--muted);margin-top:2px}
+#juryApp .jscore{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:14px 0 10px}
+#juryApp .jscore button{padding:0;height:54px;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+#juryApp .jscore button.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+#juryApp .jscore button.saved:not(.sel){border-color:var(--ok);color:var(--ok)}
+#juryApp .jsend{width:100%;padding:15px;font-size:17px}
+#juryApp .jmsg{min-height:20px;margin-top:10px;text-align:center;font-size:14px}
+#juryApp .jmsg.ok{color:var(--ok)}#juryApp .jmsg.bad{color:#fca5a5}
+#juryApp .jbanner{background:#3a2d12;border:1px solid #6b4f12;color:#fcd34d;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:13px}
+#juryApp .jlink{background:none;border:none;color:var(--muted);text-decoration:underline;padding:2px;font-size:12px}
+#juryApp label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted)}
+#juryApp .jnet{text-align:center;font-size:11px;color:var(--muted);margin-top:14px}
+#juryApp select{font-size:15px;padding:11px 10px}
+.rrow{display:grid;grid-template-columns:1fr auto;gap:6px 8px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+.rrow .rn{font-weight:600;font-size:13px;color:var(--text)}
+.rrow .rn small{font-weight:400;color:var(--muted)}
+.rrow input{grid-column:1/-1;font-size:11px;color:var(--muted)}
+.rrow .ra{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.rrow a.btn{display:inline-block;text-decoration:none;font:inherit;font-size:12px;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:8px;padding:5px 10px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#555;margin-right:5px}.dot.on{background:var(--ok)}
+.rmsg{font-size:12px;min-height:16px}.rmsg.bad{color:#fca5a5}.rmsg.ok{color:var(--ok)}
 @keyframes pop{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
 @keyframes grow{from{width:0}}
 </style>
@@ -208,6 +239,7 @@ dialog::backdrop{background:#000a}
     <div class="row">
       <button id="btnOpenScreen" class="primary">🖥 Abrir pantalla del público</button>
       <button id="btnFull" title="Pone la vista del público en pantalla completa en esta misma ventana (tecla F)">⛶ Pantalla completa aquí</button>
+      <button id="btnRemote" title="Links para que cada jurado vote desde su celular">📲 Jurado remoto</button>
       <button id="btnSettings">⚙ Ajustes</button>
     </div>
   </header>
@@ -333,6 +365,29 @@ dialog::backdrop{background:#000a}
     </form>
   </dialog>
 
+  <dialog id="dlgRemote">
+    <div class="dlg">
+      <h2>📲 Votación remota del jurado</h2>
+      <div id="rSetup">
+        <p class="hint" style="margin-top:0">Cada jurado recibe su propio link y vota desde su celular, sin registrarse (solo escribe su nombre). Los votos pasan por tu proyecto gratuito de Supabase. Pasos: 1) crea un proyecto en supabase.com; 2) en <b>SQL Editor</b> pega y ejecuta el archivo <code>supabase/setup.sql</code> de este repositorio; 3) copia aquí la <b>URL</b> y la <b>clave pública</b> (Project Settings → API).</p>
+        <label>URL del proyecto<input id="rUrl" placeholder="https://abcdxyz.supabase.co" autocomplete="off"></label>
+        <label>Clave pública (anon / publishable)<input id="rAnon" autocomplete="off"></label>
+        <details><summary class="muted" style="cursor:pointer;font-size:12px">Ya me conecté antes desde otro navegador</summary>
+          <label style="margin-top:8px">Clave de administrador (la que generó el primer panel)<input id="rAdmin" autocomplete="off"></label></details>
+        <div class="dlg-actions"><button type="button" id="rCancel">Cancelar</button><button type="button" id="rConnect" class="primary">Conectar y crear links</button></div>
+      </div>
+      <div id="rLive" hidden>
+        <div id="rStatus" class="muted" style="font-size:12px"></div>
+        <label class="chk"><input type="checkbox" id="rOpen"> Votación abierta (los jurados pueden enviar notas)</label>
+        <label>Dirección pública de esta página (los links se arman con ella)<input id="rPage" autocomplete="off"></label>
+        <div id="rSlots" style="display:flex;flex-direction:column;gap:8px"></div>
+        <p class="hint" style="margin:0">Trata cada link como una contraseña: quien lo tenga puede votar como ese jurado. Si se filtra, pulsa <b>Regenerar</b> y el anterior deja de funcionar. Mantén abierto este panel durante el evento: es el que recibe las notas.</p>
+        <div class="dlg-actions"><button type="button" id="rDisc" class="danger" style="margin-right:auto">Desconectar</button><button type="button" id="rClose" class="primary">Cerrar</button></div>
+      </div>
+      <div id="rMsg" class="rmsg"></div>
+    </div>
+  </dialog>
+
   <dialog id="dlgEdit">
     <form method="dialog" class="dlg" id="editForm">
       <h2>Editar participante</h2>
@@ -349,6 +404,9 @@ dialog::backdrop{background:#000a}
   </dialog>
 </div>
 
+<!-- ================= VISTA DEL JURADO (celular) ================= -->
+<div id="juryApp" hidden></div>
+
 <!-- ================= PANTALLA PÚBLICO ================= -->
 <div id="screenApp" hidden>
   <div class="stage full" id="screenStage"></div>
@@ -359,7 +417,9 @@ dialog::backdrop{background:#000a}
 (function(){
 'use strict';
 const KEY='sg-aplausometro-v1';
-const IS_SCREEN=new URLSearchParams(location.search).get('view')==='screen';
+const VIEW=new URLSearchParams(location.search).get('view');
+const IS_SCREEN=VIEW==='screen';
+const IS_JURY=VIEW==='jury';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -407,7 +467,7 @@ if(bc)bc.onmessage=e=>onMsg(e.data);
 window.addEventListener('message',e=>onMsg(e.data));
 window.addEventListener('storage',e=>{if(IS_SCREEN&&e.key===KEY){state=load();renderScreen();}});
 
-function commit(){save();send({t:'state',s:state});renderAll();}
+function commit(){save();send({t:'state',s:state});renderAll();if(!IS_SCREEN&&!IS_JURY)remoteSchedule();}
 
 /* ---------------- Puntajes ---------------- */
 function getP(id){return state.participants.find(p=>p.id===id)||null;}
@@ -757,6 +817,7 @@ function renderAll(){
   document.title='Aplausómetro · '+s.title;
   renderList();renderControl();renderRank();renderMic();renderButtons();
   renderStage($('#previewStage'));
+  renderRemote();
 }
 function renderScreen(){applyTheme();renderStage($('#screenStage'));}
 function renderList(){
@@ -884,9 +945,230 @@ function readLogo(file){
   });
 }
 
+
+/* ---------------- Votación remota (panel) ---------------- */
+const RKEY='sg-aplausometro-remote-v1';
+let remote=null;try{remote=JSON.parse(localStorage.getItem(RKEY));}catch(e){}
+if(remote&&!(remote.url&&remote.anon&&remote.adminKey&&Array.isArray(remote.tokens)))remote=null;
+const rinfo={slots:[],now:0,lastOk:0,err:'',pulling:false,lastPub:''};
+function rsave(){try{localStorage.setItem(RKEY,JSON.stringify(remote));}catch(e){}}
+function rand(bytes){const a=new Uint8Array(bytes);crypto.getRandomValues(a);return Array.from(a,b=>b.toString(16).padStart(2,'0')).join('');}
+async function rpc(cfg,fn,args){
+  const h={'Content-Type':'application/json',apikey:cfg.anon};
+  if(/^eyJ/.test(cfg.anon))h.Authorization='Bearer '+cfg.anon;   // las claves nuevas (sb_publishable_…) van solo en apikey
+  let r;
+  try{r=await fetch(cfg.url.replace(/\/+$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:h,body:JSON.stringify(args||{}),cache:'no-store'});}
+  catch(e){const err=new Error('network');err.code='network';throw err;}
+  let j=null;try{j=await r.json();}catch(e){}
+  if(!r.ok){const m=(j&&(j.message||j.error||j.hint))||('HTTP '+r.status);const err=new Error(m);err.code=String(m);err.status=r.status;throw err;}
+  return j;
+}
+const RERR={network:'Sin conexión con Supabase.',forbidden:'La clave de administrador no coincide.',
+  already_claimed:'Este Supabase ya tiene un administrador. Si eres tú, abre “Ya me conecté antes…” y pega tu clave de administrador; si la perdiste, ejecuta en SQL Editor: truncate jury_admin;',
+  invalid_token:'Este link no es válido o fue reemplazado. Pide uno nuevo al organizador.',closed:'La votación está cerrada.',name_required:'Escribe tu nombre antes de votar.',
+  unknown_participant:'Esa startup ya no está disponible.',bad_score:'Esa nota no es válida.',empty_name:'Escribe tu nombre.',weak_key:'La clave de administrador es muy corta.'};
+function rerrText(e){
+  if(e&&e.friendly)return e.message;
+  const m=(e&&e.code)||'';
+  if(RERR[m])return RERR[m];
+  if(/Could not find the function|PGRST202|does not exist/i.test(m)||(e&&e.status===404))return 'No encuentro las funciones del jurado en ese Supabase. ¿Ejecutaste supabase/setup.sql en el SQL Editor?';
+  if(e&&(e.status===401||e.status===403)||/Invalid API key/i.test(m))return 'Supabase rechazó la clave pública. Revisa que sea la clave anon/publishable del mismo proyecto de la URL.';
+  return 'Error: '+m;
+}
+const friendly=msg=>Object.assign(new Error(msg),{friendly:true});
+function rBase(){return (remote&&remote.pageUrl)||(location.origin!=='null'?location.origin+location.pathname:location.href.split(/[?#]/)[0]);}
+function rLink(i){return rBase()+'?view=jury#u='+encodeURIComponent(remote.url)+'&k='+encodeURIComponent(remote.anon)+'&t='+encodeURIComponent(remote.tokens[i]);}
+function remotePayload(){
+  return {open:remote.open!==false,max:state.settings.juryMax,title:state.settings.title,current:state.stage.pid||null,
+    participants:state.participants.map(p=>({id:p.id,name:p.name,startup:p.startup,absent:!!p.absent}))};
+}
+let rTimer=null;
+function remoteSchedule(){if(!remote||rTimer)return;rTimer=setTimeout(()=>{rTimer=null;remotePublish();},400);}
+function remoteResetVotes(){if(!remote)return;remote.applied={};rsave();rpc(remote,'jury_reset_votes',{p_key:remote.adminKey}).catch(e=>{rinfo.err=rerrText(e);});}
+async function remotePublish(force){
+  if(!remote)return;const d=remotePayload();const sig=JSON.stringify(d);
+  if(!force&&sig===rinfo.lastPub)return;
+  try{await rpc(remote,'jury_publish',{p_key:remote.adminKey,p_data:d});rinfo.lastPub=sig;rinfo.err='';}
+  catch(e){rinfo.err=rerrText(e);}
+  renderRemote();
+}
+async function remotePull(){
+  if(!remote||rinfo.pulling)return;rinfo.pulling=true;
+  try{
+    const r=await rpc(remote,'jury_pull',{p_key:remote.adminKey});
+    rinfo.now=r.now;rinfo.slots=r.slots;rinfo.lastOk=Date.now();rinfo.err='';
+    let changed=false;const s=state.settings;remote.names=remote.names||[null,null,null];remote.applied=remote.applied||{};
+    r.slots.forEach(sl=>{if(sl.name&&sl.name!==remote.names[sl.slot]){remote.names[sl.slot]=sl.name;s.juryNames[sl.slot]=sl.name;changed=true;}});
+    r.votes.forEach(v=>{
+      const k=v.slot+'|'+v.pid;if((remote.applied[k]||0)>=v.ts)return;
+      remote.applied[k]=v.ts;const p=getP(v.pid);if(!p)return;
+      p.jury=p.jury||[null,null,null];const val=Math.min(v.score,s.juryMax);
+      if(p.jury[v.slot]!==val){p.jury[v.slot]=val;changed=true;}
+    });
+    rsave();if(changed)commit();else renderRemote();
+  }catch(e){rinfo.err=rerrText(e);renderRemote();}
+  finally{rinfo.pulling=false;}
+}
+async function remoteConnect(url,anon,givenAdmin){
+  url=url.trim().replace(/\/rest\/v1\/?$/,'').replace(/\/+$/,'');anon=anon.trim();
+  if(!/^https:\/\/[^\s/]+$/.test(url))throw friendly('La URL debe ser como https://abcdxyz.supabase.co');
+  if(!anon)throw friendly('Falta la clave pública.');
+  const cfg={url,anon};
+  const same=!!remote&&remote.url===url&&remote.anon===anon;
+  let adminKey=givenAdmin?givenAdmin.trim():(same?remote.adminKey:'');
+  if(adminKey){await rpc(cfg,'jury_check',{p_key:adminKey});}
+  else{adminKey=rand(24);await rpc(cfg,'jury_claim',{p_key:adminKey});}
+  const keep=same&&remote.adminKey===adminKey&&remote.tokens.length===3;
+  const tokens=keep?remote.tokens:[rand(16),rand(16),rand(16)];
+  if(!keep)await rpc(cfg,'jury_set_slots',{p_key:adminKey,p_tokens:tokens});
+  remote={url,anon,adminKey,tokens,pageUrl:keep?remote.pageUrl:'',open:keep?remote.open!==false:true,names:keep?remote.names:[null,null,null],applied:keep?remote.applied:{}};
+  rsave();rinfo.lastPub='';await remotePublish(true);await remotePull();
+}
+function renderRemote(){
+  if(IS_SCREEN||IS_JURY)return;
+  const dlg=$('#dlgRemote');
+  const b=$('#btnRemote');if(b)b.textContent=remote?(rinfo.err?'📲 Jurado remoto ⚠':'📲 Jurado remoto ●'):'📲 Jurado remoto';
+  if(!dlg||!dlg.open)return;
+  $('#rSetup').hidden=!!remote;$('#rLive').hidden=!remote;
+  if(!remote)return;
+  const ago=rinfo.lastOk?Math.max(0,Math.round((Date.now()-rinfo.lastOk)/1000)):null;
+  $('#rStatus').innerHTML=rinfo.err?`<span style="color:#fca5a5">⚠ ${esc(rinfo.err)}</span>`:`<span class="dot on"></span>Conectado a Supabase${ago!=null?` · sincronizado hace ${ago} s`:''}`;
+  const open=$('#rOpen');if(document.activeElement!==open)open.checked=remote.open!==false;
+  const pg=$('#rPage');if(document.activeElement!==pg)pg.value=rBase();
+  const html=[0,1,2].map(i=>{
+    const sl=rinfo.slots.find(x=>x.slot===i)||{};const online=sl.seen&&rinfo.now&&(rinfo.now-sl.seen)<10000;
+    const nm=sl.name?esc(sl.name):'<span class="muted">aún sin nombre</span>';
+    const link=rLink(i);
+    const wa='https://wa.me/?text='+encodeURIComponent(`Tu link para votar como jurado en ${state.settings.title}: ${link}`);
+    return `<div class="rrow"><div class="rn"><span class="dot${online?' on':''}"></span>${esc(state.settings.juryNames[i])} <small>· ${nm}${online?' · en línea':''}</small></div>
+      <div></div><input readonly value="${esc(link)}" data-sel="1">
+      <div class="ra"><button type="button" class="sm" data-rcopy="${i}">Copiar link</button><a class="btn" target="_blank" rel="noopener" href="${esc(wa)}">WhatsApp</a><button type="button" class="sm danger" data-rregen="${i}">Regenerar</button></div></div>`;
+  }).join('');
+  const box=$('#rSlots');if(box.dataset.h!==html){box.innerHTML=html;box.dataset.h=html;}
+}
+function rMsg(t,cls){const el=$('#rMsg');el.textContent=t||'';el.className='rmsg'+(cls?' '+cls:'');}
+function initRemoteUi(){
+  const dlg=$('#dlgRemote');
+  $('#btnRemote').onclick=()=>{rMsg('');dlg.showModal();renderRemote();};
+  $('#rCancel').onclick=$('#rClose').onclick=()=>dlg.close();
+  $('#rConnect').onclick=async()=>{
+    const btn=$('#rConnect');btn.disabled=true;rMsg('Conectando…');
+    try{await remoteConnect($('#rUrl').value,$('#rAnon').value,$('#rAdmin').value);rMsg('');renderRemote();}
+    catch(e){rMsg(rerrText(e),'bad');}
+    btn.disabled=false;
+  };
+  $('#rOpen').onchange=()=>{remote.open=$('#rOpen').checked;rsave();remotePublish(true);};
+  $('#rPage').onchange=()=>{const v=$('#rPage').value.trim();remote.pageUrl=/^https?:\/\//.test(v)?v.split(/[?#]/)[0]:'';rsave();renderRemote();};
+  $('#rSlots').addEventListener('click',async e=>{
+    const sel=e.target.closest('input[data-sel]');if(sel){sel.select();return;}
+    const c=e.target.closest('[data-rcopy]');
+    if(c){const link=rLink(+c.dataset.rcopy);
+      try{await navigator.clipboard.writeText(link);rMsg('Link copiado.','ok');}
+      catch(err){c.closest('.rrow').querySelector('input').select();rMsg('Selecciona y copia el link (Ctrl+C).');}return;}
+    const g=e.target.closest('[data-rregen]');
+    if(g){const i=+g.dataset.rregen;
+      if(!confirm(`¿Regenerar el link de ${state.settings.juryNames[i]}? El link anterior dejará de funcionar y tendrás que enviarle el nuevo.`))return;
+      const t=remote.tokens.slice();t[i]=rand(16);
+      try{const arg=[null,null,null];arg[i]=t[i];await rpc(remote,'jury_set_slots',{p_key:remote.adminKey,p_tokens:arg});
+        remote.tokens=t;remote.names[i]=null;rsave();rMsg('Link regenerado.','ok');await remotePull();renderRemote();}
+      catch(err){rMsg(rerrText(err),'bad');}}
+  });
+  $('#rDisc').onclick=()=>{
+    if(!confirm('¿Desconectar la votación remota en este navegador? No se borra nada en Supabase. Si quieres reconectar luego sin perder los links, guarda tu clave de administrador:\n\n'+remote.adminKey))return;
+    remote=null;try{localStorage.removeItem(RKEY);}catch(e){}rinfo.slots=[];$('#rSlots').dataset.h='';renderRemote();
+  };
+  setInterval(()=>{if(remote)remotePull();},2500);
+  setInterval(()=>{if(remote&&dlg.open)renderRemote();},1000);
+  if(remote)remotePublish(true);
+}
+
+/* ---------------- Vista del jurado (celular) ---------------- */
+function initJury(){
+  const root=$('#juryApp');root.hidden=false;document.title='Votación del jurado';
+  const h=new URLSearchParams(location.hash.slice(1));
+  const cfg={url:(h.get('u')||'').replace(/\/+$/,''),anon:h.get('k')||''};const token=h.get('t')||'';
+  const dead=msg=>{root.innerHTML=`<div class="jcard"><div class="jstart">Link no válido</div><p class="jpres">${esc(msg)}</p></div>`;};
+  if(!/^https:\/\//.test(cfg.url)||!cfg.anon||!token){dead('El link está incompleto. Pide uno nuevo al organizador.');return;}
+  let data=null,picked=null,sel=null,msg=null,editName=false,nameDraft='',net='',sending=false,fatal=false,lastSig='';
+  const votes={};      // pid → nota ya enviada
+  const stateOf=()=>(data&&data.state)||{};
+  const parts=()=>(stateOf().participants||[]).filter(p=>!p.absent);
+  function target(){const ps=parts();return ps.find(p=>p.id===picked)||ps.find(p=>p.id===stateOf().current)||null;}
+  function view(){
+    if(fatal)return;
+    const st=stateOf(),t=target();const open=st.open===true;const max=st.max||10;
+    let html=`<div class="jhead"><div class="ev">${esc(st.title||'Votación del jurado')}</div>`
+      +(data&&data.name?`<div class="me">Votas como<br><b>${esc(data.name)}</b> <button class="jlink" data-a="rename">cambiar</button></div>`:'')+`</div>`;
+    if(!data){html+=`<div class="jcard"><p class="jpres">Conectando…</p></div>`;}
+    else if(!data.name||editName){
+      html+=`<div class="jcard"><label>¿Cómo te llamas?<input id="jName" maxlength="40" autocomplete="name" placeholder="Nombre y apellido" value="${esc(nameDraft||data.name||'')}"></label>
+        <p class="jpres">Tu nombre aparecerá junto a tus notas en el panel de control.</p>
+        <button class="primary jsend" data-a="saveName">Continuar</button><div class="jmsg bad">${esc(typeof msg==='string'?msg:'')}</div></div>`;
+    }else{
+      if(!open)html+=`<div class="jbanner">🔒 La votación está cerrada. Puedes ver tus notas, pero no cambiarlas.</div>`;
+      if(!t)html+=`<div class="jcard"><p class="jpres">Esperando que el organizador pase a la primera startup…</p></div>`;
+      else{
+        const saved=votes[t.id];const cur=t.id===st.current;
+        html+=`<div class="jcard"><span class="jtag${cur?'':' off'}">${cur?'● En escena':'Otra startup'}</span>
+          <div class="jstart">${esc(t.startup)}</div><div class="jpres">${esc(t.name)}</div>
+          <div class="jscore" style="grid-template-columns:repeat(${max>5?5:max},1fr)">${Array.from({length:max},(_,i)=>i+1).map(v=>`<button data-v="${v}" class="${sel===v?'sel':''}${saved===v?' saved':''}" ${open&&!sending?'':'disabled'}>${v}</button>`).join('')}</div>
+          <button class="primary jsend" data-a="send" ${open&&!sending&&sel!=null&&sel!==saved?'':'disabled'}>${sending?'Enviando…':saved==null?'Enviar nota':'Cambiar mi nota'}</button>
+          <div class="jmsg ${msg&&msg.ok?'ok':'bad'}">${msg&&msg.t?esc(msg.t):(saved!=null?`Tu nota guardada: <b>${saved}</b>`:'')}</div></div>`;
+      }
+      const ps=parts();
+      if(ps.length>1)html+=`<label>Votar a otra startup<select id="jPick">${ps.map(p=>`<option value="${esc(p.id)}" ${t&&p.id===t.id?'selected':''}>${p.id===st.current?'● ':''}${esc(p.startup)}${votes[p.id]!=null?' · tu nota: '+votes[p.id]:''}</option>`).join('')}</select></label>`
+        +(t&&st.current&&t.id!==st.current?`<div style="margin-top:8px"><button class="jlink" data-a="follow">Ir a la que está en escena</button></div>`:'');
+    }
+    html+=`<div class="jnet">${net?esc(net):'● En línea'}</div>`;
+    if(html===lastSig)return;lastSig=html;
+    const hadFocus=document.activeElement&&document.activeElement.id==='jName';const pos=hadFocus?document.activeElement.selectionStart:0;
+    root.innerHTML=html;
+    if(hadFocus){const i=$('#jName');if(i){i.focus();try{i.setSelectionRange(pos,pos);}catch(e){}}}
+  }
+  function resetSel(){const t=target();sel=t&&votes[t.id]!=null?votes[t.id]:null;msg=null;}
+  async function poll(){
+    try{
+      const prev=target()&&target().id;
+      data=await rpc(cfg,'jury_get',{p_token:token});net='';
+      (data.votes||[]).forEach(v=>{votes[v.pid]=v.score;});
+      const now=target()&&target().id;
+      if(!sending&&now!==prev)resetSel();
+      else if(sel==null&&now&&votes[now]!=null&&!msg)sel=votes[now];
+    }catch(e){
+      if(e.code==='invalid_token'){fatal=true;dead(RERR.invalid_token);return;}
+      net=e.code==='network'?'Sin conexión… reintentando':rerrText(e);
+    }
+    view();
+  }
+  root.addEventListener('input',e=>{if(e.target.id==='jName')nameDraft=e.target.value;});
+  root.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='jName'){e.preventDefault();const b=root.querySelector('[data-a=saveName]');if(b)b.click();}});
+  root.addEventListener('change',e=>{if(e.target.id==='jPick'){picked=e.target.value;resetSel();view();}});
+  root.addEventListener('click',async e=>{
+    const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.v){sel=+b.dataset.v;msg=null;view();return;}
+    const a=b.dataset.a;
+    if(a==='rename'){editName=true;nameDraft=data.name||'';msg=null;view();}
+    else if(a==='follow'){picked=null;resetSel();view();}
+    else if(a==='saveName'){
+      const n=(($('#jName')||{}).value||'').trim();if(!n){msg='Escribe tu nombre.';view();return;}
+      try{await rpc(cfg,'jury_set_name',{p_token:token,p_name:n});editName=false;nameDraft='';msg=null;await poll();}
+      catch(err){msg=rerrText(err);view();}
+    }
+    else if(a==='send'){
+      const t=target();if(!t||sel==null)return;sending=true;msg=null;view();
+      try{await rpc(cfg,'jury_vote',{p_token:token,p_pid:t.id,p_score:sel});votes[t.id]=sel;msg={ok:true,t:`✓ Nota ${sel} enviada para ${t.startup}`};}
+      catch(err){msg={ok:false,t:rerrText(err)};}
+      sending=false;view();
+    }
+  });
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll();});
+  view();poll();setInterval(()=>{if(!sending)poll();},3000);
+}
+
 /* ---------------- Arranque ---------------- */
 function initAdmin(){
   $('#adminApp').hidden=false;
+  initRemoteUi();
   document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.closest('dialog'))b.blur();});
   document.addEventListener('pointerdown',()=>ac(),{once:true});
 
@@ -938,11 +1220,12 @@ function initAdmin(){
   $('#btnClearScores').onclick=()=>{
     if(busy||!confirm('¿Borrar todos los puntajes (aplausos y jurado)? Los participantes se conservan. Útil después de un ensayo.'))return;
     state.participants.forEach(p=>{p.applause=null;p.jury=[null,null,null];});
+    remoteResetVotes();
     state.juryPid=null;Object.assign(state.stage,{phase:'welcome',pid:null,reveal:0});resetTimer();commit();
   };
   $('#btnClearAll').onclick=()=>{
     if(busy||!confirm('¿Borrar TODO: participantes y puntajes? Los ajustes y la calibración se conservan.'))return;
-    state.participants=[];state.juryPid=null;Object.assign(state.stage,{phase:'welcome',pid:null,reveal:0});resetTimer();commit();
+    state.participants=[];remoteResetVotes();state.juryPid=null;Object.assign(state.stage,{phase:'welcome',pid:null,reveal:0});resetTimer();commit();
   };
 
   // Ajustes
@@ -1021,7 +1304,7 @@ function initScreen(){
 }
 
 setInterval(()=>{stageRoots().forEach(stageTick);},100);
-if(IS_SCREEN)initScreen();else initAdmin();
+if(IS_JURY)initJury();else if(IS_SCREEN)initScreen();else initAdmin();
 })();
 </script>
 </body>
