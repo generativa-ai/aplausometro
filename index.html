@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aplausómetro · Pitch Competition</title>
+<meta name="robots" content="noindex">
+<style>
+:root{
+  --accent:#e4002b;
+  --bg:#0f1115;--panel:#171a21;--panel2:#1e222b;--line:#2b303b;
+  --text:#eef0f4;--muted:#9aa3b2;
+  --ok:#22c55e;--warn:#f5a524;--bad:#ef4444;
+  --gold:#f5c542;--silver:#cfd6df;--bronze:#d08a4e;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.4}
+[hidden]{display:none!important}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:8px;padding:8px 12px;white-space:nowrap}
+button:hover:not(:disabled){border-color:#4a5262}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.primary:hover:not(:disabled){filter:brightness(1.1)}
+button.danger{color:#fca5a5;border-color:#5b2a2a}
+button.big{padding:11px 16px;font-size:15px}
+button.sm{padding:5px 10px;font-size:12px}
+button.ic{padding:4px 8px;font-size:12px;color:var(--muted)}
+button:disabled{opacity:.4;cursor:not-allowed}
+input,select{font:inherit;background:#0e1117;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:8px 10px;width:100%}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px}
+input[type=color]{padding:2px;height:38px}
+input[type=range]{padding:0;accent-color:var(--accent)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.muted{color:var(--muted)}
+.hint{color:var(--muted);font-size:12px;margin:10px 0 0}
+kbd{background:#0e1117;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:11px;font-family:inherit}
+
+/* ---------- Admin ---------- */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 20px;border-bottom:1px solid var(--line);background:#12151b;position:sticky;top:0;z-index:5;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-mark{width:38px;height:38px;border-radius:9px;background:var(--accent);display:grid;place-items:center;font-size:20px;overflow:hidden;flex:none}
+.brand-mark img{width:100%;height:100%;object-fit:contain;background:#fff;padding:3px}
+.ev-title{font-weight:700;font-size:16px}
+.ev-sub{color:var(--muted);font-size:12px}
+.layout{display:grid;grid-template-columns:minmax(360px,430px) minmax(0,1fr);gap:16px;padding:16px 20px;align-items:start}
+@media (max-width:1050px){.layout{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.card>h2{margin:0 0 12px;font-size:15px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.count{font-size:12px;font-weight:500;color:var(--muted)}
+.add-form{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.add-form .full{grid-column:1/-1}
+.plist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.pitem{display:grid;grid-template-columns:26px minmax(0,1fr) auto;grid-template-areas:"num info stat" "num act act";gap:6px 10px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+.pitem.current{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+.pitem.absent{opacity:.5}
+.pnum{grid-area:num;width:24px;height:24px;border-radius:50%;background:#0e1117;display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--muted)}
+.pinfo{grid-area:info;min-width:0}
+.pname{font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pmeta{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pmeta b{color:var(--text);font-weight:600}
+.pstat{grid-area:stat;font-size:12px;text-align:right}
+.pact{grid-area:act;display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.pact button.ic{padding:4px 7px}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:600;background:#0e1117;border:1px solid var(--line);color:var(--muted)}
+.badge.done{color:#86efac;border-color:#1f4d33}
+.badge.absent{color:#fca5a5;border-color:#5b2a2a}
+.badge.warn{color:#fcd34d;border-color:#5a4512}
+.empty{color:var(--muted);font-size:13px;text-align:center;padding:18px;border:1px dashed var(--line);border-radius:10px}
+
+.vu{height:14px;border-radius:99px;background:#0e1117;border:1px solid var(--line);overflow:hidden;margin:12px 0 8px}
+.vu>div{height:100%;width:0;background:linear-gradient(90deg,#22c55e,#eab308 60%,#ef4444);background-size:100% 100%;transition:width .05s linear}
+.mic-info{font-size:12px;color:var(--muted);margin-bottom:10px}
+.mic-info b{color:var(--text)}
+
+.now{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px;border-radius:10px;background:var(--panel2);border-left:4px solid var(--accent);margin-bottom:12px;flex-wrap:wrap}
+.now .lbl{font-size:11px;text-transform:uppercase;color:var(--muted);letter-spacing:.08em}
+.now .nm{font-size:20px;font-weight:750}
+.now .mt{color:var(--muted)}
+.ctl-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ctl-block{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px}
+.ctl-block.full{grid-column:1/-1}
+.ctl-block h3{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);display:flex;justify-content:space-between}
+.big-num{font-size:44px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1;margin:2px 0 10px}
+.big-num.warn{color:var(--warn)}.big-num.danger,.big-num.over{color:var(--bad)}
+.jrow{display:grid;grid-template-columns:120px minmax(0,1fr);align-items:center;gap:10px;margin:6px 0}
+.jname{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jbtns{display:grid;gap:4px}
+.jbtns button{padding:7px 0;font-weight:600;font-variant-numeric:tabular-nums}
+.jbtns button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.jtotal{margin-top:8px;font-size:13px;color:var(--muted)}
+.jtotal b{color:var(--text)}
+.ctl-actions{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between}
+.reveal-box{margin-top:12px;padding:12px;border-radius:10px;background:#221a0c;border:1px solid #5a4512;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.reveal-box .lbl{font-weight:700;color:#fcd34d;margin-right:auto}
+
+.preview-wrap{position:relative}
+.shortcuts{font-size:12px;color:var(--muted);margin-top:10px;display:flex;gap:12px;flex-wrap:wrap}
+
+table.rank{width:100%;border-collapse:collapse;font-size:13px}
+table.rank th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+table.rank td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
+table.rank td.n,table.rank th.n{text-align:right;font-variant-numeric:tabular-nums}
+table.rank tr.pending td{color:var(--muted)}
+table.rank .pos{font-weight:800;width:34px}
+table.rank .final{font-weight:800;font-size:15px}
+.formula{font-size:12px;color:var(--muted);margin:10px 0}
+
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:0;width:min(560px,94vw)}
+dialog::backdrop{background:#000a}
+.dlg{padding:20px;display:flex;flex-direction:column;gap:12px}
+.dlg h2{margin:0 0 4px;font-size:18px}
+.dlg label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--muted)}
+.dlg label.chk{flex-direction:row;align-items:center;gap:8px;color:var(--text);font-size:13px}
+.dlg label.chk input{width:auto}
+.dlg .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dlg .three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.dlg-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+
+/* ---------- Stage (público) ---------- */
+.stage{position:relative;overflow:hidden;container-type:size;color:#fff;user-select:none;
+  background:radial-gradient(110% 90% at 50% -10%,#2a2f3a 0%,#121419 55%,#0a0b0e 100%);font-size:2.4cqh}
+.preview-wrap .stage{width:100%;aspect-ratio:16/9;border-radius:10px;border:1px solid var(--line)}
+.stage:fullscreen{width:100vw;height:100vh;aspect-ratio:auto;border:0;border-radius:0}
+.stage.full{position:fixed;inset:0}
+.st-top{position:absolute;top:3.2cqh;left:3cqw;right:3cqw;display:flex;justify-content:space-between;align-items:center;z-index:2}
+.st-logo{background:#fff;border-radius:1.2cqh;padding:.8cqh 1.4cqh;display:flex}
+.st-logo img{height:5.5cqh;display:block}
+.st-brand{font-weight:800;font-size:3cqh;letter-spacing:.02em;display:flex;align-items:center;gap:1.2cqh}
+.st-brand::before{content:"";width:1.6cqh;height:1.6cqh;border-radius:50%;background:var(--accent)}
+.st-top-r{font-size:2.3cqh;color:#ffffffa0;letter-spacing:.14em;text-transform:uppercase;font-weight:600}
+.st-accent{position:absolute;left:0;right:0;bottom:0;height:1.1cqh;background:var(--accent)}
+.st-wrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12cqh 5cqw 6cqh}
+.st-tag{display:inline-block;font-size:2.6cqh;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#fff;background:var(--accent);padding:.8cqh 2.2cqh;border-radius:99px;margin-bottom:3cqh}
+.st-kicker{font-size:3.2cqh;letter-spacing:.3em;text-transform:uppercase;color:var(--accent);font-weight:800}
+.st-title{font-size:12cqh;font-weight:900;line-height:1;margin:2cqh 0 3cqh;letter-spacing:-.01em}
+.st-sub{font-size:3.4cqh;color:#cfd5df}
+.chips{display:flex;flex-wrap:wrap;gap:1.4cqh;justify-content:center;margin-top:6cqh;max-width:85cqw}
+.chip{border:1px solid #ffffff33;background:#ffffff0d;border-radius:99px;padding:1.1cqh 2.6cqh;font-size:2.8cqh;font-weight:600}
+.st-name{font-size:10cqh;font-weight:850;line-height:1.02;letter-spacing:-.01em;max-width:90cqw}
+.st-name.md{font-size:7.5cqh}
+.st-role{font-size:3.8cqh;color:#cfd5df;margin-top:1.6cqh}
+.st-role .dot{margin:0 1.4cqh;color:#ffffff55}
+.st-startup{color:#fff;font-weight:800}
+.st-timer{font-size:27cqh;font-weight:850;font-variant-numeric:tabular-nums;line-height:1;margin-top:4cqh;letter-spacing:-.02em}
+.st-timer.warn{color:var(--warn)}
+.st-timer.danger{color:var(--bad)}
+.st-timer.over{color:var(--bad);font-size:20cqh;animation:blink 1s steps(2,start) infinite}
+.st-timer.paused{opacity:.55}
+.st-progress{width:64cqw;height:1.4cqh;background:#ffffff1a;border-radius:99px;overflow:hidden;margin-top:3cqh}
+.st-progress>div{height:100%;width:100%;background:var(--accent);transition:width .25s linear}
+.st-count{font-size:42cqh;font-weight:900;line-height:1;color:var(--accent)}
+.st-count.pop{animation:pop .9s cubic-bezier(.2,1.4,.4,1)}
+.st-hint{font-size:3.6cqh;color:#cfd5df}
+.st-clap{font-size:12cqh;font-weight:900;letter-spacing:.02em;animation:pulse .6s ease-in-out infinite alternate;margin:1cqh 0 5cqh}
+.meter{position:relative;width:80cqw;height:13cqh;border-radius:2cqh;background:#ffffff12;border:.3cqh solid #ffffff26;overflow:hidden}
+.meter.sm{height:4cqh;width:60cqw;border-radius:99px;margin-top:3cqh}
+.meter-fill{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#22c55e 0%,#eab308 55%,#ef4444 100%);background-size:80cqw 100%;transition:width .08s linear}
+.meter.sm .meter-fill{background-size:60cqw 100%}
+.meter-fill.grow{width:var(--w);animation:grow 1.8s cubic-bezier(.2,.8,.2,1)}
+.meter-peak{position:absolute;top:0;bottom:0;width:.6cqw;background:#fff;left:0;box-shadow:0 0 2cqh #fff;transition:left .1s linear}
+.st-secs{font-size:5cqh;font-weight:800;margin-top:4cqh;font-variant-numeric:tabular-nums;color:#cfd5df}
+.st-score{font-size:30cqh;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;margin-top:2cqh;letter-spacing:-.02em}
+.st-score-l{font-size:3.4cqh;color:#cfd5df;text-transform:uppercase;letter-spacing:.2em}
+.st-rank-title{font-size:7cqh;font-weight:900;margin-bottom:2cqh}
+.st-wrap.rank{justify-content:flex-end;padding-bottom:1.1cqh}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:2.4cqw}
+.pod{width:25cqw;display:flex;flex-direction:column}
+.pod-card{padding:1.6cqh 1cqw 2.2cqh;min-height:19cqh;display:flex;flex-direction:column;justify-content:flex-end}
+.pod-q{font-size:10cqh;font-weight:900;color:#ffffff30}
+.pod-name{font-size:4.4cqh;font-weight:850;line-height:1.05}
+.pod-person{font-size:2.6cqh;color:#cfd5df;margin-top:.6cqh}
+.pod-score{font-size:3cqh;font-weight:800;margin-top:1cqh;color:#fff;background:#ffffff14;border-radius:99px;padding:.4cqh 1.6cqh;align-self:center}
+.pod.pop .pod-card{animation:pop 1s cubic-bezier(.2,1.4,.4,1)}
+.pod-block{border-radius:1.4cqh 1.4cqh 0 0;display:grid;place-items:center;font-size:11cqh;font-weight:900;color:#14161b}
+.p1 .pod-block{height:34cqh;background:linear-gradient(180deg,var(--gold),#b8871a)}
+.p2 .pod-block{height:25cqh;background:linear-gradient(180deg,var(--silver),#8d96a3)}
+.p3 .pod-block{height:18cqh;background:linear-gradient(180deg,var(--bronze),#8f5428)}
+.p1.shown .pod-name{color:var(--gold)}
+.st-confetti{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.st-table{border-collapse:collapse;font-size:3cqh;min-width:70cqw}
+.st-table th{font-size:2cqh;letter-spacing:.14em;text-transform:uppercase;color:#ffffff90;font-weight:700;padding:1cqh 2cqw;text-align:left}
+.st-table td{padding:1.3cqh 2cqw;border-top:1px solid #ffffff1c;text-align:left}
+.st-table .n{text-align:right;font-variant-numeric:tabular-nums}
+.st-table tr.top1 td{color:var(--gold);font-weight:800}
+.st-table .fin{font-weight:850}
+.fs-hint{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#000c;color:#fff;padding:10px 18px;border-radius:99px;font-size:14px;z-index:10;transition:opacity .6s}
+.fs-hint.gone{opacity:0;pointer-events:none}
+
+@keyframes blink{to{opacity:.25}}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.07)}}
+@keyframes pop{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes grow{from{width:0}}
+</style>
+</head>
+<body>
+
+<!-- ================= PANEL ADMIN ================= -->
+<div id="adminApp" hidden>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" id="brandMark">👏</div>
+      <div><div class="ev-title" id="evTitle"></div><div class="ev-sub">Aplausómetro · Panel de control</div></div>
+    </div>
+    <div class="row">
+      <button id="btnOpenScreen" class="primary">🖥 Abrir pantalla del público</button>
+      <button id="btnFull" title="Pone la vista del público en pantalla completa en esta misma ventana (tecla F)">⛶ Pantalla completa aquí</button>
+      <button id="btnSettings">⚙ Ajustes</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section>
+      <div class="card">
+        <h2>Participantes <span class="count" id="pCount"></span></h2>
+        <form id="addForm" class="add-form" autocomplete="off">
+          <input name="name" placeholder="Nombre" required>
+          <input name="role" placeholder="Cargo">
+          <input name="startup" placeholder="Startup" required class="full">
+          <button class="primary full" type="submit">＋ Agregar participante</button>
+        </form>
+        <ol id="pList" class="plist"></ol>
+      </div>
+
+      <div class="card">
+        <h2>Micrófono y calibración</h2>
+        <div class="row">
+          <select id="micSelect" style="flex:1;min-width:0"><option value="">Micrófono predeterminado</option></select>
+          <button id="btnMic">🎙 Activar</button>
+        </div>
+        <div class="vu"><div id="vuFill"></div></div>
+        <div class="mic-info" id="micInfo"></div>
+        <div class="row">
+          <button id="btnCalNoise">🤫 Medir silencio (3 s)</button>
+          <button id="btnCalTest">👏 Ensayo de aplauso</button>
+        </div>
+        <p class="hint">Antes de empezar: 1) con la sala en silencio, <b>Medir silencio</b>; 2) pide al público un aplauso fuerte de prueba con <b>Ensayo de aplauso</b>. Así la escala 0–100 se ajusta a la sala. No muevas la laptop ni cambies el volumen del micrófono durante el evento.</p>
+      </div>
+    </section>
+
+    <section>
+      <div class="card">
+        <div class="now" id="nowBox"></div>
+        <div class="ctl-grid">
+          <div class="ctl-block">
+            <h3><span>1 · Pitch</span><span id="pitchLen"></span></h3>
+            <div class="big-num" id="ctlTimer">2:00</div>
+            <div class="row">
+              <button id="btnTimer" class="primary big">▶ Iniciar</button>
+              <button id="btnTimerReset">↺ Reiniciar</button>
+            </div>
+          </div>
+          <div class="ctl-block">
+            <h3><span>2 · Aplausos</span><span id="apLen"></span></h3>
+            <div class="big-num" id="ctlAp">—</div>
+            <div class="row">
+              <button id="btnApplause" class="primary big">👏 Medir aplausos</button>
+              <button id="btnShowResult" title="Volver a mostrar el puntaje de aplausos en pantalla">Mostrar puntaje</button>
+            </div>
+          </div>
+          <div class="ctl-block full">
+            <h3><span>3 · Jurado</span><span id="juryScale"></span></h3>
+            <div id="juryBox"></div>
+          </div>
+        </div>
+        <div id="revealBox"></div>
+        <div class="ctl-actions">
+          <div class="row">
+            <button id="btnNext">Siguiente participante →</button>
+            <button id="btnWelcome">Pantalla de bienvenida</button>
+          </div>
+          <button id="btnRanking" class="primary">🏆 Ranking final</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Lo que ve el público</h2>
+        <div class="preview-wrap"><div class="stage" id="previewStage"></div></div>
+        <div class="shortcuts">
+          <span><kbd>Espacio</kbd> iniciar/pausar pitch</span>
+          <span><kbd>A</kbd> medir aplausos</span>
+          <span><kbd>N</kbd> siguiente</span>
+          <span><kbd>R</kbd> revelar podio</span>
+          <span><kbd>F</kbd> pantalla completa</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Ranking en vivo <span class="count">solo visible para ti</span></h2>
+        <div id="rankBox"></div>
+        <div class="row" style="justify-content:space-between;margin-top:12px">
+          <button id="btnCsv">⬇ Exportar CSV</button>
+          <div class="row">
+            <button id="btnClearScores" class="danger">Borrar puntajes</button>
+            <button id="btnClearAll" class="danger">Borrar todo</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="dlgSettings">
+    <form method="dialog" class="dlg" id="setForm">
+      <h2>Ajustes</h2>
+      <div class="two">
+        <label>Título del evento<input name="title"></label>
+        <label>Subtítulo<input name="subtitle"></label>
+      </div>
+      <div class="two">
+        <label>Duración del pitch (segundos)<input name="pitchSec" type="number" min="10" max="900" step="5"></label>
+        <label>Medición de aplausos (segundos)<input name="applauseSec" type="number" min="3" max="30"></label>
+      </div>
+      <label>Peso en el puntaje final: aplausos <b id="wA"></b>% · jurado <b id="wJ"></b>%<input name="wApplause" type="range" min="0" max="100" step="5"></label>
+      <div class="three">
+        <label>Jurado 1<input name="j0"></label>
+        <label>Jurado 2<input name="j1"></label>
+        <label>Jurado 3<input name="j2"></label>
+      </div>
+      <div class="two">
+        <label>Escala del jurado<select name="juryMax"><option value="5">1 a 5</option><option value="10">1 a 10</option></select></label>
+        <label>Color principal<input name="accent" type="color"></label>
+      </div>
+      <label>Logo (se muestra en la pantalla del público)<input name="logo" type="file" accept="image/*"></label>
+      <label class="chk"><input type="checkbox" name="sound"> Sonidos (cuenta regresiva, fin de tiempo y podio)</label>
+      <div class="dlg-actions">
+        <button type="button" id="btnRemoveLogo" style="margin-right:auto">Quitar logo</button>
+        <button value="cancel" formnovalidate>Cancelar</button>
+        <button value="ok" class="primary">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlgEdit">
+    <form method="dialog" class="dlg" id="editForm">
+      <h2>Editar participante</h2>
+      <label>Nombre<input name="name" required></label>
+      <label>Cargo<input name="role"></label>
+      <label>Startup<input name="startup" required></label>
+      <label class="chk"><input type="checkbox" name="clearAp"> Borrar medición de aplausos</label>
+      <label class="chk"><input type="checkbox" name="clearJury"> Borrar notas del jurado</label>
+      <div class="dlg-actions">
+        <button value="cancel" formnovalidate>Cancelar</button>
+        <button value="ok" class="primary">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+</div>
+
+<!-- ================= PANTALLA PÚBLICO ================= -->
+<div id="screenApp" hidden>
+  <div class="stage full" id="screenStage"></div>
+  <div class="fs-hint" id="fsHint">Doble clic o tecla F para pantalla completa</div>
+</div>
+
+<script>
+(function(){
+'use strict';
+const KEY='sg-aplausometro-v1';
+const IS_SCREEN=new URLSearchParams(location.search).get('view')==='screen';
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const uid=()=>Math.random().toString(36).slice(2,10);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const f1=v=>(v==null||isNaN(v))?'—':v.toFixed(1);
+
+/* ---------------- Estado ---------------- */
+function defaults(){return{
+  v:1,
+  settings:{title:'Startup Grind',subtitle:'Pitch Competition',pitchSec:120,applauseSec:10,wApplause:50,juryMax:10,
+    juryNames:['Jurado 1','Jurado 2','Jurado 3'],accent:'#e4002b',logo:null,sound:true,micId:''},
+  calib:{noiseDb:-60,ceilDb:-12,noiseSet:false,ceilSet:false},
+  participants:[],
+  stage:{phase:'welcome',pid:null,test:false,timer:{remainingMs:120000,endsAt:null},cdEndsAt:0,apEndsAt:0,reveal:0}
+};}
+function merge(d,s){
+  const st=s.stage||{};
+  return {...d,...s,settings:{...d.settings,...(s.settings||{})},calib:{...d.calib,...(s.calib||{})},
+    participants:Array.isArray(s.participants)?s.participants:[],
+    stage:{...d.stage,...st,timer:{...d.stage.timer,...(st.timer||{})}}};
+}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===1)return merge(defaults(),s);}catch(e){}return defaults();}
+let state=load();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){console.warn('No se pudo guardar',e);}}
+
+/* ---------------- Comunicación entre ventanas ---------------- */
+let bc=null;try{bc=new BroadcastChannel('sg-aplausometro');}catch(e){}
+let screenWin=null;
+function send(msg){
+  if(bc)try{bc.postMessage(msg);}catch(e){}
+  if(!IS_SCREEN&&screenWin&&!screenWin.closed)try{screenWin.postMessage(msg,'*');}catch(e){}
+  if(IS_SCREEN&&window.opener)try{window.opener.postMessage(msg,'*');}catch(e){}
+}
+const live={level:0,peak:0};
+function onMsg(m){
+  if(!m||typeof m!=='object')return;
+  if(IS_SCREEN){
+    if(m.t==='state'&&m.s){state=m.s;renderScreen();}
+    else if(m.t==='lvl'){live.level=m.l;live.peak=m.p;updateMeters();}
+  }else if(m.t==='hello'){send({t:'state',s:state});}
+}
+if(bc)bc.onmessage=e=>onMsg(e.data);
+window.addEventListener('message',e=>onMsg(e.data));
+window.addEventListener('storage',e=>{if(IS_SCREEN&&e.key===KEY){state=load();renderScreen();}});
+
+function commit(){save();send({t:'state',s:state});renderAll();}
+
+/* ---------------- Puntajes ---------------- */
+function getP(id){return state.participants.find(p=>p.id===id)||null;}
+function activeList(){return state.participants.filter(p=>!p.absent);}
+function levelOf(db){const c=state.calib;const span=Math.max(10,c.ceilDb-c.noiseDb);return clamp((db-c.noiseDb)/span,0,1)*100;}
+function smoothMax(arr,k){
+  if(!arr.length)return 0;if(arr.length<=k)return arr.reduce((a,b)=>a+b,0)/arr.length;
+  let s=0,mx=-Infinity;for(let i=0;i<arr.length;i++){s+=arr[i];if(i>=k)s-=arr[i-k];if(i>=k-1)mx=Math.max(mx,s/k);}return mx;
+}
+function applauseStats(a){
+  if(!a||!a.dbs||!a.dbs.length)return null;
+  const lv=a.dbs.map(levelOf);
+  const avg=lv.reduce((x,y)=>x+y,0)/lv.length;
+  const k=Math.max(1,Math.round(0.5/(a.dt||0.046)));
+  const peak=smoothMax(lv,k);
+  return {avg,peak,score:0.7*avg+0.3*peak};
+}
+function juryStats(p){
+  const max=state.settings.juryMax;const vals=(p.jury||[]).filter(v=>v!=null);
+  const sum=vals.reduce((a,b)=>a+b,0);
+  return {count:vals.length,sum,pct:vals.length?sum/(vals.length*max)*100:null};
+}
+function scoresOf(p){
+  const a=applauseStats(p.applause);const j=juryStats(p);const w=state.settings.wApplause/100;
+  return {a,j,final:(a?a.score:0)*w+(j.pct==null?0:j.pct)*(1-w)};
+}
+function ranked(){
+  return state.participants.filter(p=>p.applause&&!p.absent).map(p=>({p,...scoresOf(p)}))
+    .sort((x,y)=>(Math.round(y.final*10)-Math.round(x.final*10))||(y.j.sum-x.j.sum)||(y.a.peak-x.a.peak)||(y.a.avg-x.a.avg));
+}
+function revealPlan(n){const pods=[3,2,1].filter(k=>k<=n);return {pods,steps:pods.length+(n>3?1:0)};}
+
+/* ---------------- Temporizador ---------------- */
+function timerRem(){const t=state.stage.timer;return t.endsAt?Math.max(0,t.endsAt-Date.now()):t.remainingMs;}
+function fmtTime(ms){const s=Math.ceil(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+function timerClass(rem){if(rem<=0)return 'over';if(rem<=10000)return 'danger';if(rem<=30000)return 'warn';return '';}
+
+/* ---------------- Sonidos ---------------- */
+let sfx=null;
+function ac(){if(!sfx)try{sfx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}if(sfx&&sfx.state==='suspended')sfx.resume();return sfx;}
+function tone(f,d,type,vol,when){
+  if(IS_SCREEN||!state.settings.sound)return;const c=ac();if(!c)return;
+  const t=c.currentTime+(when||0);const o=c.createOscillator(),g=c.createGain();
+  o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(vol||0.25,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+d);
+  o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d+0.05);
+}
+function buzzer(){tone(440,.35,'square',.16,0);tone(330,.7,'square',.16,.38);}
+function fanfare(){[523,659,784,1047].forEach((f,i)=>tone(f,i===3?.8:.18,'triangle',.25,i*.17));}
+
+/* ---------------- Micrófono ---------------- */
+const mic={on:false,stream:null,ctx:null,proc:null,dt:0.046,ema:-100,measure:null,lastSend:0};
+async function listDevices(){
+  if(IS_SCREEN||!navigator.mediaDevices||!navigator.mediaDevices.enumerateDevices)return;
+  const sel=$('#micSelect');const devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput');
+  const cur=state.settings.micId;
+  sel.innerHTML='<option value="">Micrófono predeterminado</option>'+devs.filter(d=>d.deviceId&&d.deviceId!=='default')
+    .map((d,i)=>`<option value="${esc(d.deviceId)}">${esc(d.label||('Micrófono '+(i+1)))}</option>`).join('');
+  sel.value=[...sel.options].some(o=>o.value===cur)?cur:'';
+}
+function stopMic(){
+  try{if(mic.proc)mic.proc.disconnect();}catch(e){}
+  if(mic.stream)mic.stream.getTracks().forEach(t=>t.stop());
+  if(mic.ctx)try{mic.ctx.close();}catch(e){}
+  Object.assign(mic,{on:false,stream:null,ctx:null,proc:null,ema:-100});
+  $('#vuFill').style.width='0%';renderMic();
+}
+async function startMic(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    alert('Este navegador no permite usar el micrófono aquí. Abre el archivo con Google Chrome.');return false;}
+  stopMic();
+  try{
+    const devId=state.settings.micId;
+    const stream=await navigator.mediaDevices.getUserMedia({audio:{deviceId:devId?{exact:devId}:undefined,
+      echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}});
+    const ctx=new (window.AudioContext||window.webkitAudioContext)();
+    if(ctx.state==='suspended')await ctx.resume();
+    const src=ctx.createMediaStreamSource(stream);
+    const proc=ctx.createScriptProcessor(2048,1,1);
+    const sink=ctx.createGain();sink.gain.value=0;
+    src.connect(proc);proc.connect(sink);sink.connect(ctx.destination);
+    proc.onaudioprocess=e=>{
+      const d=e.inputBuffer.getChannelData(0);let s=0;for(let i=0;i<d.length;i++)s+=d[i]*d[i];
+      onMicFrame(Math.max(-100,20*Math.log10(Math.sqrt(s/d.length)+1e-9)));
+    };
+    Object.assign(mic,{on:true,stream,ctx,proc,dt:2048/ctx.sampleRate});
+    await listDevices();renderMic();return true;
+  }catch(err){
+    alert('No se pudo activar el micrófono.\n\n'+(err&&err.message?err.message:err)+'\n\nRevisa que Chrome tenga permiso para usar el micrófono.');
+    renderMic();return false;
+  }
+}
+function onMicFrame(db){
+  mic.ema=db>mic.ema?db*0.55+mic.ema*0.45:db*0.12+mic.ema*0.88;
+  const now=performance.now();const m=mic.measure;
+  if(m){if(now>=m.from&&now<=m.to)m.dbs.push(Math.round(db*10)/10);if(now>m.to)m.finish();}
+  const lvl=levelOf(mic.ema);
+  $('#vuFill').style.width=lvl.toFixed(1)+'%';
+  const nowEl=$('#micNow');if(nowEl)nowEl.textContent=mic.ema.toFixed(0);
+  if(state.stage.phase==='applause'&&now-mic.lastSend>45){
+    mic.lastSend=now;live.level=lvl;live.peak=Math.max(live.peak,lvl);updateMeters();send({t:'lvl',l:live.level,p:live.peak});
+  }
+}
+function measure(ms,skip){
+  return new Promise(res=>{
+    const now=performance.now();let done=false;
+    const m={from:now+skip,to:now+ms,dbs:[]};
+    m.finish=()=>{if(done)return;done=true;if(mic.measure===m)mic.measure=null;res({dbs:m.dbs,dt:mic.dt});};
+    mic.measure=m;setTimeout(m.finish,ms+1500);
+  });
+}
+
+/* ---------------- Acciones ---------------- */
+let busy=false;
+function resetTimer(){state.stage.timer={remainingMs:state.settings.pitchSec*1000,endsAt:null};}
+function selectParticipant(id){
+  if(busy)return;const st=state.stage;st.pid=id;st.phase='pitch';st.test=false;st.reveal=0;resetTimer();commit();
+}
+function timerToggle(){
+  if(busy)return;const st=state.stage;if(!st.pid||!getP(st.pid))return;
+  const t=st.timer;
+  if(st.phase!=='pitch'){st.phase='pitch';commit();return;}
+  if(t.endsAt){t.remainingMs=Math.max(0,t.endsAt-Date.now());t.endsAt=null;}
+  else{if(t.remainingMs<=0)return;ac();t.endsAt=Date.now()+t.remainingMs;}
+  commit();
+}
+function timerReset(){if(busy)return;const st=state.stage;if(!st.pid)return;st.phase='pitch';resetTimer();commit();}
+function needsRecalibConfirm(){
+  return !state.participants.some(p=>p.applause)||confirm('Ya hay participantes medidos. Cambiar la calibración recalcula sus puntajes de aplausos con la nueva escala (igual para todos). ¿Continuar?');
+}
+async function runApplause(test){
+  if(busy)return;const st=state.stage;const p=st.pid?getP(st.pid):null;
+  if(!test&&!p){alert('Primero elige qué participante está en escena.');return;}
+  if(test&&!needsRecalibConfirm())return;
+  if(!mic.on&&!(await startMic()))return;
+  busy=true;ac();
+  const prevPhase=st.phase;
+  const t=st.timer;if(t.endsAt){t.remainingMs=Math.max(0,t.endsAt-Date.now());t.endsAt=null;}
+  st.test=!!test;st.phase='countdown';st.cdEndsAt=Date.now()+3000;
+  live.level=0;live.peak=0;send({t:'lvl',l:0,p:0});commit();
+  tone(660,.15,'sine',.3,0);tone(660,.15,'sine',.3,1);tone(660,.15,'sine',.3,2);
+  await sleep(3000);
+  const ms=state.settings.applauseSec*1000;
+  st.phase='applause';st.apEndsAt=Date.now()+ms;commit();tone(990,.25,'sine',.3,0);
+  const res=await measure(ms,600);
+  busy=false;
+  if(!res.dbs.length){alert('No llegó audio del micrófono. Revisa el micrófono e intenta de nuevo.');st.phase=prevPhase==='countdown'||prevPhase==='applause'?'pitch':prevPhase;commit();return;}
+  if(test){
+    const k=Math.max(1,Math.round(0.5/res.dt));const mx=smoothMax(res.dbs,k);const c=state.calib;
+    c.ceilDb=Math.max(c.noiseDb+20,mx+6);c.ceilSet=true;
+    if(mx<c.noiseDb+12)setTimeout(()=>alert('El ensayo sonó muy parecido al silencio. Acerca la laptop al público o pide un aplauso más fuerte y repite el ensayo.'),50);
+  }else{
+    const pp=getP(p.id);if(pp)pp.applause={dbs:res.dbs,dt:res.dt,at:Date.now()};
+  }
+  st.phase='result';commit();
+}
+async function calNoise(){
+  if(busy||!needsRecalibConfirm())return;
+  if(!mic.on&&!(await startMic()))return;
+  busy=true;const b=$('#btnCalNoise');b.textContent='🤫 Midiendo… silencio';renderButtons();
+  const r=await measure(3000,300);busy=false;b.textContent='🤫 Medir silencio (3 s)';
+  if(!r.dbs.length){alert('No llegó audio del micrófono.');renderAll();return;}
+  const s=[...r.dbs].sort((a,b)=>a-b);const med=s[Math.floor(s.length/2)];const c=state.calib;
+  c.noiseDb=med;c.noiseSet=true;
+  if(!c.ceilSet)c.ceilDb=med+48;else c.ceilDb=Math.max(c.ceilDb,med+20);
+  commit();
+}
+function nextParticipant(){
+  if(busy)return;const list=state.participants;const cur=list.findIndex(p=>p.id===state.stage.pid);
+  const order=cur>=0?[...list.slice(cur+1),...list.slice(0,cur)]:list;
+  const nx=order.find(p=>!p.absent&&!p.applause);
+  if(!nx){alert('¡Ya pasaron todos los participantes! Puedes mostrar el ranking final.');return;}
+  selectParticipant(nx.id);
+}
+function showRanking(){
+  if(busy)return;
+  const pend=state.participants.filter(p=>!p.absent&&!p.applause);
+  const noJury=state.participants.filter(p=>!p.absent&&p.applause&&juryStats(p).count<3);
+  let msg='';
+  if(pend.length)msg+=`Faltan aplausos de: ${pend.map(p=>p.startup).join(', ')}.\n`;
+  if(noJury.length)msg+=`Faltan notas del jurado de: ${noJury.map(p=>p.startup).join(', ')}.\n`;
+  if(msg&&!confirm(msg+'\n¿Mostrar el ranking de todos modos?'))return;
+  state.stage.phase='ranking';state.stage.reveal=0;commit();
+}
+function revealNext(){
+  const st=state.stage;if(st.phase!=='ranking')return;const plan=revealPlan(ranked().length);
+  if(st.reveal>=plan.steps)return;st.reveal++;
+  if(plan.pods[st.reveal-1]===1)fanfare();else tone(880,.2,'triangle',.25,0);
+  commit();
+}
+function showWelcome(){if(busy)return;state.stage.phase='welcome';state.stage.reveal=0;commit();}
+function showResult(){
+  if(busy)return;const p=getP(state.stage.pid);if(!p||!p.applause)return;
+  state.stage.phase='result';state.stage.test=false;commit();
+}
+function setJury(i,v){
+  const p=getP(state.stage.pid);if(!p)return;p.jury=p.jury||[null,null,null];
+  p.jury[i]=p.jury[i]===v?null:v;commit();
+}
+function toggleFs(el){
+  if(document.fullscreenElement){document.exitFullscreen();return;}
+  if(el.requestFullscreen)el.requestFullscreen().catch(()=>{});
+}
+function openScreen(){
+  const url=location.href.split('#')[0].split('?')[0]+'?view=screen';
+  screenWin=window.open(url,'sg-aplausometro-publico','width=1280,height=720');
+  if(!screenWin){alert('El navegador bloqueó la ventana emergente. Permite ventanas emergentes para este archivo e intenta de nuevo.');return;}
+  setTimeout(()=>send({t:'state',s:state}),600);
+}
+
+/* ---------------- Escenario (vista del público) ---------------- */
+function stageTop(){
+  const s=state.settings;
+  const left=s.logo?`<div class="st-logo"><img src="${s.logo}" alt=""></div>`:`<div class="st-brand">${esc(s.title)}</div>`;
+  return `<div class="st-top">${left}<div class="st-top-r">${esc(s.subtitle)}</div></div><div class="st-accent"></div>`;
+}
+function stageHTML(){
+  const s=state.settings,st=state.stage,p=st.pid?getP(st.pid):null,ph=st.phase;
+  let body;
+  if(ph==='pitch'&&p){
+    const list=activeList();const idx=list.indexOf(p)+1;
+    body=`<div class="st-wrap"><div class="st-tag">Pitch${idx>0?` ${idx} de ${list.length}`:''}</div>
+      <div class="st-name">${esc(p.name)}</div>
+      <div class="st-role">${p.role?esc(p.role)+'<span class="dot">·</span>':''}<span class="st-startup">${esc(p.startup)}</span></div>
+      <div class="st-timer" data-dyn="timer"></div><div class="st-progress"><div data-dyn="progress"></div></div></div>`;
+  }else if(ph==='countdown'){
+    body=`<div class="st-wrap"><div class="st-tag">${st.test?'Ensayo de aplausos':'Aplausómetro'}</div>
+      <div class="st-name md">${st.test?'¡Calentemos las manos!':esc(p?p.startup:'')}</div>
+      <div class="st-count" data-dyn="count"></div><div class="st-hint">Prepárense para aplaudir 👏</div></div>`;
+  }else if(ph==='applause'){
+    body=`<div class="st-wrap"><div class="st-tag">${st.test?'Ensayo de aplausos':esc(p?p.startup:'Aplausómetro')}</div>
+      <div class="st-clap">¡APLAUDAN! 👏</div>
+      <div class="meter"><div class="meter-fill" data-dyn="mfill"></div><div class="meter-peak" data-dyn="mpeak"></div></div>
+      <div class="st-secs"><span data-dyn="secs"></span> s</div></div>`;
+  }else if(ph==='result'){
+    if(st.test||!p||!p.applause){
+      body=`<div class="st-wrap"><div class="st-name">¡Excelente! 👏</div><div class="st-role">Así suena este público. ¡Guarden energía para los pitches!</div></div>`;
+    }else{
+      const a=applauseStats(p.applause);const sc=a?a.score:0;
+      body=`<div class="st-wrap"><div class="st-tag">Aplausómetro</div><div class="st-name md">${esc(p.startup)}</div>
+        <div class="st-role">${esc(p.name)}</div>
+        <div class="st-score" data-count="${sc.toFixed(1)}">0.0</div><div class="st-score-l">puntos de aplausos</div>
+        <div class="meter sm"><div class="meter-fill grow" style="--w:${sc.toFixed(1)}%"></div></div></div>`;
+    }
+  }else if(ph==='ranking'){
+    body=rankingStageHTML();
+  }else{
+    const list=activeList();
+    body=`<div class="st-wrap"><div class="st-kicker">${esc(s.subtitle)}</div><div class="st-title">${esc(s.title)}</div>
+      <div class="st-sub">El público también vota 👏 ¡Prepárense para aplaudir!</div>
+      ${list.length?`<div class="chips">${list.map(x=>`<span class="chip">${esc(x.startup)}</span>`).join('')}</div>`:''}</div>`;
+  }
+  return stageTop()+body;
+}
+function rankingStageHTML(){
+  const r=ranked();const n=r.length;const rv=state.stage.reveal;const plan=revealPlan(n);
+  if(!n)return `<div class="st-wrap"><div class="st-name md">Aún no hay resultados</div></div>`;
+  if(n>3&&rv>plan.pods.length){
+    const w=state.settings.wApplause;
+    return `<div class="st-wrap"><div class="st-rank-title">Ranking final</div><table class="st-table">
+      <tr><th>#</th><th>Startup</th><th class="n">Aplausos</th><th class="n">Jurado</th><th class="n">Final</th></tr>
+      ${r.map((e,i)=>`<tr class="${i===0?'top1':''}"><td>${i+1}</td><td>${esc(e.p.startup)} <span style="color:#ffffff80;font-weight:400">· ${esc(e.p.name)}</span></td>
+        <td class="n">${f1(e.a.score)}</td><td class="n">${f1(e.j.pct)}</td><td class="n fin">${f1(e.final)}</td></tr>`).join('')}
+      </table><div class="st-hint" style="font-size:2.2cqh;margin-top:2cqh;color:#ffffff80">Final = ${w}% aplausos + ${100-w}% jurado</div></div>`;
+  }
+  const shown=k=>{const i=plan.pods.indexOf(k);return i>-1&&i<rv;};
+  const pop=k=>plan.pods.indexOf(k)===rv-1;
+  const winner=shown(1);
+  const pod=k=>{
+    const e=r[k-1];if(!e)return `<div class="pod p${k}" style="visibility:hidden"></div>`;
+    const sh=shown(k);
+    return `<div class="pod p${k}${sh?' shown':''}${pop(k)?' pop':''}"><div class="pod-card">${sh?
+      `<div class="pod-name">${esc(e.p.startup)}</div><div class="pod-person">${esc(e.p.name)}</div><div class="pod-score">${f1(e.final)} pts</div>`:
+      `<div class="pod-q">?</div>`}</div><div class="pod-block">${k}</div></div>`;
+  };
+  return `<div class="st-wrap rank"><div class="st-rank-title">${winner?`🏆 ¡${esc(r[0].p.startup)} gana!`:'🏆 Podio'}</div>
+    <div class="podium">${pod(2)}${pod(1)}${pod(3)}</div>${winner?'<canvas class="st-confetti"></canvas>':''}</div>`;
+}
+function renderStage(root){
+  const html=stageHTML();
+  if(root._html!==html){
+    root._html=html;root.innerHTML=html;root._count=null;
+    const c=root.querySelector('[data-count]');if(c)animateCount(c);
+    const cv=root.querySelector('.st-confetti');if(cv)startConfetti(cv);
+  }
+  stageTick(root);updateMeterRoot(root);
+}
+function stageTick(root){
+  const st=state.stage;
+  const tm=root.querySelector('[data-dyn=timer]');
+  if(tm){
+    const rem=timerRem();const cls=timerClass(rem);
+    tm.textContent=rem<=0?'¡TIEMPO!':fmtTime(rem);
+    tm.className='st-timer '+cls+(!st.timer.endsAt&&rem>0&&rem<state.settings.pitchSec*1000?' paused':'');
+    const pg=root.querySelector('[data-dyn=progress]');if(pg)pg.style.width=(rem/(state.settings.pitchSec*1000)*100).toFixed(2)+'%';
+  }
+  const cn=root.querySelector('[data-dyn=count]');
+  if(cn){
+    const n=clamp(Math.ceil((st.cdEndsAt-Date.now())/1000),1,3);
+    if(root._count!==n){root._count=n;cn.textContent=n;cn.classList.remove('pop');void cn.offsetWidth;cn.classList.add('pop');}
+  }
+  const sc=root.querySelector('[data-dyn=secs]');
+  if(sc)sc.textContent=Math.max(0,Math.ceil((st.apEndsAt-Date.now())/1000));
+}
+function updateMeterRoot(root){
+  const f=root.querySelector('[data-dyn=mfill]');if(f)f.style.width=live.level.toFixed(1)+'%';
+  const pk=root.querySelector('[data-dyn=mpeak]');if(pk)pk.style.left='calc('+live.peak.toFixed(1)+'% - .3cqw)';
+}
+function stageRoots(){return IS_SCREEN?[$('#screenStage')]:[$('#previewStage')];}
+function updateMeters(){stageRoots().forEach(updateMeterRoot);}
+function animateCount(el){
+  const target=parseFloat(el.dataset.count)||0;const t0=performance.now(),d=1800;
+  const step=now=>{const k=Math.min(1,(now-t0)/d);const e=1-Math.pow(1-k,3);el.textContent=(target*e).toFixed(1);if(k<1&&el.isConnected)requestAnimationFrame(step);};
+  requestAnimationFrame(step);
+}
+function startConfetti(cv){
+  const ctx=cv.getContext('2d');const accent=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#e4002b';
+  const colors=['#f5c542',accent,'#ffffff','#22c55e','#3b82f6','#ec4899'];
+  let W=0,H=0;const fit=()=>{const dpr=window.devicePixelRatio||1;W=cv.width=Math.max(1,cv.clientWidth*dpr);H=cv.height=Math.max(1,cv.clientHeight*dpr);};fit();
+  const mk=init=>({x:Math.random()*W,y:init?-Math.random()*H:-20,vx:(Math.random()-.5)*W*.002,vy:H*(.003+Math.random()*.005),
+    r:W*(.004+Math.random()*.004),rot:Math.random()*6,vr:(Math.random()-.5)*.25,c:colors[(Math.random()*colors.length)|0]});
+  const parts=Array.from({length:200},()=>mk(true));const t0=performance.now();
+  const loop=now=>{
+    if(!cv.isConnected)return;
+    const dpr=window.devicePixelRatio||1;if(Math.abs(cv.clientWidth*dpr-W)>2){const ow=W,oh=H;fit();parts.forEach(p=>{p.x*=W/ow;p.y*=H/oh;p.r*=W/ow;p.vx*=W/ow;p.vy*=H/oh;});}
+    ctx.clearRect(0,0,W,H);const spawning=now-t0<8000;let alive=false;
+    for(const p of parts){
+      p.x+=p.vx;p.y+=p.vy;p.rot+=p.vr;
+      if(p.y>H+20){if(spawning)Object.assign(p,mk(false));else continue;}
+      alive=true;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.fillStyle=p.c;ctx.fillRect(-p.r,-p.r*.4,p.r*2,p.r*.8);ctx.restore();
+    }
+    if(alive)requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}
+function applyTheme(){document.documentElement.style.setProperty('--accent',state.settings.accent||'#e4002b');}
+
+/* ---------------- Render del panel ---------------- */
+function renderAll(){
+  if(IS_SCREEN){renderScreen();return;}
+  applyTheme();
+  const s=state.settings;
+  $('#evTitle').textContent=s.title+(s.subtitle?' · '+s.subtitle:'');
+  $('#brandMark').innerHTML=s.logo?`<img src="${s.logo}" alt="">`:'👏';
+  document.title='Aplausómetro · '+s.title;
+  renderList();renderControl();renderRank();renderMic();renderButtons();
+  renderStage($('#previewStage'));
+}
+function renderScreen(){applyTheme();renderStage($('#screenStage'));}
+function renderList(){
+  const ps=state.participants;
+  $('#pCount').textContent=ps.length?`${ps.filter(p=>p.applause&&!p.absent).length} de ${ps.filter(p=>!p.absent).length} ya pasaron`:'';
+  if(!ps.length){$('#pList').innerHTML='<li class="empty">Agrega a los participantes. Puedes sumar más durante el evento.</li>';return;}
+  const max=state.settings.juryMax;
+  $('#pList').innerHTML=ps.map((p,i)=>{
+    const cur=p.id===state.stage.pid;const sc=scoresOf(p);
+    let badge;
+    if(p.absent)badge='<span class="badge absent">Ausente</span>';
+    else if(p.applause)badge=`<span class="badge done">👏 ${f1(sc.a.score)}</span> <span class="badge ${sc.j.count<3?'warn':'done'}">J ${sc.j.sum}/${sc.j.count*max||3*max}</span>`;
+    else badge='<span class="badge">Pendiente</span>';
+    return `<li class="pitem${cur?' current':''}${p.absent?' absent':''}" data-id="${p.id}">
+      <div class="pnum">${i+1}</div>
+      <div class="pinfo"><div class="pname">${esc(p.name)}</div><div class="pmeta">${p.role?esc(p.role)+' · ':''}<b>${esc(p.startup)}</b></div></div>
+      <div class="pstat">${badge}</div>
+      <div class="pact">
+        <button class="sm${cur?' primary':''}" data-act="select" ${p.absent?'disabled':''}>${cur?'● En escena':'▶ A escena'}</button>
+        <button class="ic" data-act="up" title="Subir" ${i===0?'disabled':''}>▲</button>
+        <button class="ic" data-act="down" title="Bajar" ${i===ps.length-1?'disabled':''}>▼</button>
+        <button class="ic" data-act="edit" title="Editar">✎</button>
+        <button class="ic" data-act="absent" title="${p.absent?'Marcar presente':'Marcar ausente'}">${p.absent?'↩ Presente':'⊘ Ausente'}</button>
+        <button class="ic" data-act="del" title="Eliminar">✕</button>
+      </div></li>`;
+  }).join('');
+}
+function renderControl(){
+  const st=state.stage,s=state.settings,p=st.pid?getP(st.pid):null;
+  const phaseName={welcome:'Bienvenida',pitch:'Pitch',countdown:'Cuenta regresiva',applause:'Midiendo aplausos',result:'Puntaje de aplausos',ranking:'Ranking final'}[st.phase]||'';
+  $('#nowBox').innerHTML=p?`<div><div class="lbl">En escena</div><div class="nm">${esc(p.name)}</div><div class="mt">${p.role?esc(p.role)+' · ':''}<b>${esc(p.startup)}</b></div></div><span class="badge">Pantalla: ${phaseName}</span>`
+    :`<div><div class="lbl">En escena</div><div class="nm muted">Nadie todavía</div><div class="mt">Elige un participante con “▶ Pasar a escena” o pulsa <b>Siguiente participante</b>.</div></div><span class="badge">Pantalla: ${phaseName}</span>`;
+  $('#pitchLen').textContent=fmtTime(s.pitchSec*1000);
+  $('#apLen').textContent=s.applauseSec+' s';
+  $('#juryScale').textContent='escala 1 a '+s.juryMax;
+  const a=p?applauseStats(p.applause):null;
+  $('#ctlAp').textContent=a?f1(a.score):'—';
+  // Jurado
+  if(!p){$('#juryBox').innerHTML='<div class="muted">Elige un participante para registrar las notas del jurado.</div>';}
+  else{
+    const max=s.juryMax;const j=p.jury||[null,null,null];const js=juryStats(p);
+    $('#juryBox').innerHTML=s.juryNames.map((nm,i)=>`<div class="jrow"><div class="jname" title="${esc(nm)}">${esc(nm)}</div>
+      <div class="jbtns" style="grid-template-columns:repeat(${max},1fr)">${Array.from({length:max},(_,k)=>k+1).map(v=>`<button data-j="${i}" data-v="${v}" class="${j[i]===v?'on':''}">${v}</button>`).join('')}</div></div>`).join('')
+      +`<div class="jtotal">Total jurado: <b>${js.sum}</b> / ${js.count*max||3*max}${js.count<3?` · <span style="color:#fcd34d">faltan ${3-js.count} nota${3-js.count>1?'s':''}</span>`:' ✓'}${js.pct!=null?` · equivale a <b>${f1(js.pct)}</b>/100`:''}</div>`;
+  }
+  // Revelación del podio
+  const rb=$('#revealBox');
+  if(st.phase==='ranking'){
+    const n=ranked().length;const plan=revealPlan(n);const rv=st.reveal;
+    let label;
+    if(rv<plan.pods.length){const k=plan.pods[rv];label=k===1?'🏆 Revelar ganador':`Revelar ${k}.º lugar`;}
+    else if(rv<plan.steps)label='Mostrar tabla completa';
+    else label='Todo revelado';
+    rb.innerHTML=`<div class="reveal-box"><span class="lbl">🏆 Ranking en pantalla · paso ${rv} de ${plan.steps}</span>
+      <button class="primary big" id="btnReveal" ${rv>=plan.steps?'disabled':''}>${label}</button>
+      ${rv>plan.pods.length?'<button id="btnPodium">Volver al podio</button>':''}
+      <button id="btnHide">↺ Ocultar todo</button></div>`;
+  }else rb.innerHTML='';
+}
+function renderButtons(){
+  if(IS_SCREEN)return;
+  const st=state.stage,p=st.pid?getP(st.pid):null;
+  const running=!!st.timer.endsAt;const rem=timerRem();
+  const bt=$('#btnTimer');
+  bt.textContent=st.phase!=='pitch'&&p?'↩ Volver al pitch':running?'⏸ Pausar':(rem>0&&rem<state.settings.pitchSec*1000?'▶ Continuar':'▶ Iniciar');
+  bt.disabled=!p||busy;$('#btnTimerReset').disabled=!p||busy;
+  const ba=$('#btnApplause');
+  ba.disabled=!p||busy;ba.textContent=busy&&(st.phase==='countdown'||st.phase==='applause')&&!st.test?'Midiendo…':(p&&p.applause?'↺ Repetir medición':'👏 Medir aplausos');
+  $('#btnShowResult').disabled=!p||!p.applause||busy;
+  ['#btnNext','#btnWelcome','#btnRanking','#btnCalNoise','#btnCalTest'].forEach(s=>$(s).disabled=busy);
+}
+function renderMic(){
+  if(IS_SCREEN)return;
+  const c=state.calib;
+  $('#btnMic').textContent=mic.on?'Desactivar':'🎙 Activar';
+  $('#micInfo').innerHTML=`Estado: <b>${mic.on?'micrófono activo':'apagado'}</b> · Ahora: <b><span id="micNow">—</span> dB</b><br>
+    Silencio: <b>${c.noiseDb.toFixed(0)} dB</b> ${c.noiseSet?'✓':'(sin medir)'} · Techo de la escala: <b>${c.ceilDb.toFixed(0)} dB</b> ${c.ceilSet?'✓ (por ensayo)':'(estimado)'}`;
+}
+function renderRank(){
+  const r=ranked();const s=state.settings;const max=s.juryMax;
+  const pend=state.participants.filter(p=>!p.absent&&!p.applause);
+  if(!r.length&&!pend.length){$('#rankBox').innerHTML='<div class="empty">El ranking aparecerá cuando midas los primeros aplausos.</div>';return;}
+  const rows=r.map((e,i)=>{
+    const tie=r.some((o,k)=>k!==i&&Math.round(o.final*10)===Math.round(e.final*10));
+    const jv=(e.p.jury||[]).map(v=>v==null?'–':v).join(' · ');
+    return `<tr><td class="pos">${i+1}${tie?' <span title="Mismo puntaje final: se desempata por total del jurado y luego por pico de aplauso">⚖</span>':''}</td>
+      <td><b>${esc(e.p.startup)}</b><div class="muted" style="font-size:12px">${esc(e.p.name)}</div></td>
+      <td class="n" title="Promedio ${f1(e.a.avg)} · Pico ${f1(e.a.peak)}">${f1(e.a.score)}</td>
+      <td class="n">${jv}<div class="muted" style="font-size:12px">${e.j.sum}/${e.j.count*max||3*max} → ${f1(e.j.pct)}</div></td>
+      <td class="n final">${f1(e.final)}</td></tr>`;
+  }).join('')+pend.map(p=>`<tr class="pending"><td class="pos">–</td><td>${esc(p.startup)}<div style="font-size:12px">${esc(p.name)}</div></td><td class="n">pendiente</td><td class="n"></td><td class="n"></td></tr>`).join('');
+  $('#rankBox').innerHTML=`<table class="rank"><tr><th>#</th><th>Startup</th><th class="n">Aplausos</th><th class="n">Jurado</th><th class="n">Final</th></tr>${rows}</table>
+    <div class="formula">Final = ${s.wApplause}% aplausos (0–100) + ${100-s.wApplause}% jurado (0–100). Aplausos = 70% nivel promedio + 30% pico sostenido. En caso de empate gana el mayor total del jurado y, si sigue, el mayor pico de aplauso.</div>`;
+}
+
+/* ---------------- CSV ---------------- */
+function exportCsv(){
+  const s=state.settings;const num=v=>v==null||isNaN(v)?'':v.toFixed(1).replace('.',',');
+  const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+  const head=['Posición','Startup','Nombre','Cargo','Aplausos','Aplausos promedio','Aplausos pico',...s.juryNames,'Jurado (0-100)','Puntaje final'];
+  const r=ranked();
+  const rows=r.map((e,i)=>[i+1,e.p.startup,e.p.name,e.p.role,num(e.a.score),num(e.a.avg),num(e.a.peak),...[0,1,2].map(k=>(e.p.jury||[])[k]??''),num(e.j.pct),num(e.final)]);
+  state.participants.filter(p=>!r.some(e=>e.p===p)).forEach(p=>rows.push(['',p.startup,p.name,p.role,p.absent?'ausente':'pendiente','','','','','','','']));
+  const csv='\ufeff'+[head,...rows].map(r=>r.map(q).join(';')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download='ranking-aplausometro.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
+}
+
+/* ---------------- Logo ---------------- */
+function readLogo(file){
+  return new Promise((res,rej)=>{
+    const fr=new FileReader();fr.onerror=rej;
+    fr.onload=()=>{
+      const img=new Image();img.onerror=()=>res(fr.result);
+      img.onload=()=>{
+        const H=160;const sc=Math.min(1,H/img.height);const w=Math.max(1,Math.round(img.width*sc)),h=Math.max(1,Math.round(img.height*sc));
+        const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(img,0,0,w,h);
+        res(cv.toDataURL('image/png'));
+      };img.src=fr.result;
+    };fr.readAsDataURL(file);
+  });
+}
+
+/* ---------------- Arranque ---------------- */
+function initAdmin(){
+  $('#adminApp').hidden=false;
+  document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.closest('dialog'))b.blur();});
+  document.addEventListener('pointerdown',()=>ac(),{once:true});
+
+  $('#addForm').addEventListener('submit',e=>{
+    e.preventDefault();const f=e.target;const name=f.name.value.trim(),startup=f.startup.value.trim();
+    if(!name||!startup)return;
+    state.participants.push({id:uid(),name,role:f.role.value.trim(),startup,absent:false,applause:null,jury:[null,null,null]});
+    f.reset();f.name.focus();commit();
+  });
+  $('#pList').addEventListener('click',e=>{
+    const b=e.target.closest('button[data-act]');if(!b)return;const id=b.closest('[data-id]').dataset.id;
+    const ps=state.participants;const i=ps.findIndex(p=>p.id===id);const p=ps[i];if(!p)return;
+    switch(b.dataset.act){
+      case 'select':selectParticipant(id);break;
+      case 'up':if(i>0){[ps[i-1],ps[i]]=[ps[i],ps[i-1]];commit();}break;
+      case 'down':if(i<ps.length-1){[ps[i+1],ps[i]]=[ps[i],ps[i+1]];commit();}break;
+      case 'absent':p.absent=!p.absent;commit();break;
+      case 'edit':openEdit(p);break;
+      case 'del':
+        if(busy&&state.stage.pid===id)return;
+        if(confirm(`¿Eliminar a ${p.name} (${p.startup})?`)){ps.splice(i,1);if(state.stage.pid===id){state.stage.pid=null;state.stage.phase='welcome';}commit();}
+        break;
+    }
+  });
+  $('#juryBox').addEventListener('click',e=>{const b=e.target.closest('button[data-j]');if(b)setJury(+b.dataset.j,+b.dataset.v);});
+  $('#btnTimer').onclick=timerToggle;
+  $('#btnTimerReset').onclick=timerReset;
+  $('#btnApplause').onclick=()=>runApplause(false);
+  $('#btnShowResult').onclick=showResult;
+  $('#btnNext').onclick=nextParticipant;
+  $('#btnWelcome').onclick=showWelcome;
+  $('#btnRanking').onclick=showRanking;
+  $('#revealBox').addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b)return;
+    if(b.id==='btnReveal')revealNext();
+    else if(b.id==='btnHide'){state.stage.reveal=0;commit();}
+    else if(b.id==='btnPodium'){state.stage.reveal=revealPlan(ranked().length).pods.length;commit();}
+  });
+  $('#btnOpenScreen').onclick=openScreen;
+  $('#btnFull').onclick=()=>toggleFs($('#previewStage'));
+  $('#btnMic').onclick=()=>mic.on?stopMic():startMic();
+  $('#micSelect').onchange=e=>{state.settings.micId=e.target.value;save();if(mic.on)startMic();};
+  $('#btnCalNoise').onclick=calNoise;
+  $('#btnCalTest').onclick=()=>runApplause(true);
+  $('#btnCsv').onclick=exportCsv;
+  $('#btnClearScores').onclick=()=>{
+    if(busy||!confirm('¿Borrar todos los puntajes (aplausos y jurado)? Los participantes se conservan. Útil después de un ensayo.'))return;
+    state.participants.forEach(p=>{p.applause=null;p.jury=[null,null,null];});
+    Object.assign(state.stage,{phase:'welcome',pid:null,reveal:0});resetTimer();commit();
+  };
+  $('#btnClearAll').onclick=()=>{
+    if(busy||!confirm('¿Borrar TODO: participantes y puntajes? Los ajustes y la calibración se conservan.'))return;
+    state.participants=[];Object.assign(state.stage,{phase:'welcome',pid:null,reveal:0});resetTimer();commit();
+  };
+
+  // Ajustes
+  const dlg=$('#dlgSettings'),sf=$('#setForm');let pendingLogo;
+  const wOut=()=>{$('#wA').textContent=sf.wApplause.value;$('#wJ').textContent=100-sf.wApplause.value;};
+  sf.wApplause.oninput=wOut;
+  $('#btnSettings').onclick=()=>{
+    const s=state.settings;pendingLogo=undefined;
+    sf.title.value=s.title;sf.subtitle.value=s.subtitle;sf.pitchSec.value=s.pitchSec;sf.applauseSec.value=s.applauseSec;
+    sf.wApplause.value=s.wApplause;sf.j0.value=s.juryNames[0];sf.j1.value=s.juryNames[1];sf.j2.value=s.juryNames[2];
+    sf.juryMax.value=String(s.juryMax);sf.accent.value=s.accent;sf.sound.checked=!!s.sound;sf.logo.value='';wOut();dlg.showModal();
+  };
+  sf.logo.onchange=async()=>{const f=sf.logo.files[0];if(f)pendingLogo=await readLogo(f);};
+  $('#btnRemoveLogo').onclick=()=>{pendingLogo=null;sf.logo.value='';};
+  dlg.addEventListener('close',()=>{
+    if(dlg.returnValue!=='ok')return;const s=state.settings;
+    const oldPitch=s.pitchSec;
+    s.title=sf.title.value.trim()||'Startup Grind';s.subtitle=sf.subtitle.value.trim();
+    s.pitchSec=clamp(parseInt(sf.pitchSec.value)||120,10,900);s.applauseSec=clamp(parseInt(sf.applauseSec.value)||10,3,30);
+    s.wApplause=clamp(parseInt(sf.wApplause.value),0,100);
+    s.juryNames=[sf.j0.value.trim()||'Jurado 1',sf.j1.value.trim()||'Jurado 2',sf.j2.value.trim()||'Jurado 3'];
+    s.juryMax=parseInt(sf.juryMax.value)||10;
+    state.participants.forEach(p=>{p.jury=(p.jury||[null,null,null]).map(v=>v==null?null:Math.min(v,s.juryMax));});
+    s.accent=sf.accent.value;s.sound=sf.sound.checked;
+    if(pendingLogo!==undefined)s.logo=pendingLogo;
+    if(oldPitch!==s.pitchSec&&!state.stage.timer.endsAt)resetTimer();
+    commit();
+  });
+
+  // Edición
+  const de=$('#dlgEdit'),ef=$('#editForm');let editId=null;
+  function openEdit(p){editId=p.id;ef.name.value=p.name;ef.role.value=p.role||'';ef.startup.value=p.startup;ef.clearAp.checked=false;ef.clearJury.checked=false;de.showModal();}
+  de.addEventListener('close',()=>{
+    if(de.returnValue!=='ok')return;const p=getP(editId);if(!p)return;
+    p.name=ef.name.value.trim()||p.name;p.role=ef.role.value.trim();p.startup=ef.startup.value.trim()||p.startup;
+    if(ef.clearAp.checked)p.applause=null;if(ef.clearJury.checked)p.jury=[null,null,null];commit();
+  });
+
+  // Atajos de teclado
+  document.addEventListener('keydown',e=>{
+    if(e.ctrlKey||e.metaKey||e.altKey)return;
+    if(document.querySelector('dialog[open]'))return;
+    const tag=(document.activeElement&&document.activeElement.tagName)||'';
+    if(/INPUT|SELECT|TEXTAREA/.test(tag))return;
+    const k=e.key.toLowerCase();
+    if(e.code==='Space'){e.preventDefault();timerToggle();}
+    else if(k==='a')runApplause(false);
+    else if(k==='n')nextParticipant();
+    else if(k==='r')revealNext();
+    else if(k==='f')toggleFs($('#previewStage'));
+  });
+
+  // Fin de tiempo del pitch
+  setInterval(()=>{
+    const t=state.stage.timer;
+    if(t.endsAt&&Date.now()>=t.endsAt){t.endsAt=null;t.remainingMs=0;buzzer();commit();return;}
+    const rem=timerRem();const el=$('#ctlTimer');
+    el.textContent=rem<=0?'¡Tiempo!':fmtTime(rem);el.className='big-num '+timerClass(rem);
+  },100);
+
+  // Estado inconsistente tras recargar (p. ej. se recargó en medio de una medición)
+  const st=state.stage;
+  if(st.phase==='countdown'||st.phase==='applause')st.phase=st.pid?'pitch':'welcome';
+  if(st.timer.endsAt&&st.timer.endsAt<Date.now()){st.timer.endsAt=null;st.timer.remainingMs=0;}
+  if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)navigator.mediaDevices.addEventListener('devicechange',listDevices);
+  listDevices();
+  commit();
+}
+
+function initScreen(){
+  $('#screenApp').hidden=false;document.title='Aplausómetro · Pantalla del público';
+  const hint=$('#fsHint');setTimeout(()=>hint.classList.add('gone'),5000);
+  document.addEventListener('dblclick',()=>toggleFs(document.documentElement));
+  document.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='f')toggleFs(document.documentElement);});
+  renderScreen();send({t:'hello'});
+}
+
+setInterval(()=>{stageRoots().forEach(stageTick);},100);
+if(IS_SCREEN)initScreen();else initAdmin();
+})();
+</script>
+</body>
+</html>
