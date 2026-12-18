@@ -12,6 +12,7 @@ GitHub Pages o abierto como archivo local (sin internet).
 2. **Abrir pantalla del público** → arrastra la ventana a la pantalla externa → doble clic para pantalla completa.
 3. Calibra: **Medir silencio** con la sala callada y **Ensayo de aplauso** con el público.
 4. Por participante: **Siguiente** (N) → **Iniciar** pitch (Espacio) → **Medir aplausos** (A) → notas del jurado.
+   - ¿Hay que votar o corregir las notas de una startup que ya pasó? Pulsa **⚖ Jurado** en su fila: el panel del jurado cambia a esa startup sin tocar la pantalla del público ni el cronómetro. **↩ Volver al que está en escena** regresa al participante actual.
 5. **Ranking final** → **Revelar** 3.º, 2.º, ganador y tabla completa (R).
 
 ## Puntaje

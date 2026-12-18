@@ -87,6 +87,10 @@ kbd{background:#0e1117;border:1px solid var(--line);border-bottom-width:2px;bord
 .jbtns{display:grid;gap:4px}
 .jbtns button{padding:7px 0;font-weight:600;font-variant-numeric:tabular-nums}
 .jbtns button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.jwho{margin-bottom:6px;font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.jwho b{color:var(--text)}
+.pitem.jsel{border-color:#fcd34d;box-shadow:inset 3px 0 0 #fcd34d}
+.pact button.on{border-color:#fcd34d;color:#fcd34d}
 .jtotal{margin-top:8px;font-size:13px;color:var(--muted)}
 .jtotal b{color:var(--text)}
 .ctl-actions{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between}
@@ -370,6 +374,7 @@ function defaults(){return{
     juryNames:['Jurado 1','Jurado 2','Jurado 3'],accent:'#e4002b',logo:null,sound:true,micId:''},
   calib:{noiseDb:-60,ceilDb:-12,noiseSet:false,ceilSet:false},
   participants:[],
+  juryPid:null,
   stage:{phase:'welcome',pid:null,test:false,timer:{remainingMs:120000,endsAt:null},cdEndsAt:0,apEndsAt:0,reveal:0}
 };}
 function merge(d,s){
@@ -518,8 +523,10 @@ function measure(ms,skip){
 /* ---------------- Acciones ---------------- */
 let busy=false;
 function resetTimer(){state.stage.timer={remainingMs:state.settings.pitchSec*1000,endsAt:null};}
+function juryTarget(){return getP(state.juryPid)||(state.stage.pid?getP(state.stage.pid):null);}
+function juryPick(id){const p=getP(id);if(!p||p.absent)return;state.juryPid=id;commit();}
 function selectParticipant(id){
-  if(busy)return;const st=state.stage;st.pid=id;st.phase='pitch';st.test=false;st.reveal=0;resetTimer();commit();
+  if(busy)return;const st=state.stage;state.juryPid=id;st.pid=id;st.phase='pitch';st.test=false;st.reveal=0;resetTimer();commit();
 }
 function timerToggle(){
   if(busy)return;const st=state.stage;if(!st.pid||!getP(st.pid))return;
@@ -599,7 +606,7 @@ function showResult(){
   state.stage.phase='result';state.stage.test=false;commit();
 }
 function setJury(i,v){
-  const p=getP(state.stage.pid);if(!p)return;p.jury=p.jury||[null,null,null];
+  const p=juryTarget();if(!p)return;p.jury=p.jury||[null,null,null];
   p.jury[i]=p.jury[i]===v?null:v;commit();
 }
 function toggleFs(el){
@@ -758,17 +765,18 @@ function renderList(){
   if(!ps.length){$('#pList').innerHTML='<li class="empty">Agrega a los participantes. Puedes sumar más durante el evento.</li>';return;}
   const max=state.settings.juryMax;
   $('#pList').innerHTML=ps.map((p,i)=>{
-    const cur=p.id===state.stage.pid;const sc=scoresOf(p);
+    const cur=p.id===state.stage.pid;const jsel=p.id===(juryTarget()||{}).id;const sc=scoresOf(p);
     let badge;
     if(p.absent)badge='<span class="badge absent">Ausente</span>';
     else if(p.applause)badge=`<span class="badge done">👏 ${f1(sc.a.score)}</span> <span class="badge ${sc.j.count<3?'warn':'done'}">J ${sc.j.sum}/${sc.j.count*max||3*max}</span>`;
     else badge='<span class="badge">Pendiente</span>';
-    return `<li class="pitem${cur?' current':''}${p.absent?' absent':''}" data-id="${p.id}">
+    return `<li class="pitem${cur?' current':''}${jsel&&!cur?' jsel':''}${p.absent?' absent':''}" data-id="${p.id}">
       <div class="pnum">${i+1}</div>
       <div class="pinfo"><div class="pname">${esc(p.name)}</div><div class="pmeta">${p.role?esc(p.role)+' · ':''}<b>${esc(p.startup)}</b></div></div>
       <div class="pstat">${badge}</div>
       <div class="pact">
         <button class="sm${cur?' primary':''}" data-act="select" ${p.absent?'disabled':''}>${cur?'● En escena':'▶ A escena'}</button>
+        <button class="sm${jsel?' on':''}" data-act="jury" title="Registrar o corregir las notas del jurado de esta startup sin cambiar la pantalla del público" ${p.absent?'disabled':''}>${jsel?'⚖ Votando':'⚖ Jurado'}</button>
         <button class="ic" data-act="up" title="Subir" ${i===0?'disabled':''}>▲</button>
         <button class="ic" data-act="down" title="Bajar" ${i===ps.length-1?'disabled':''}>▼</button>
         <button class="ic" data-act="edit" title="Editar">✎</button>
@@ -788,10 +796,13 @@ function renderControl(){
   const a=p?applauseStats(p.applause):null;
   $('#ctlAp').textContent=a?f1(a.score):'—';
   // Jurado
-  if(!p){$('#juryBox').innerHTML='<div class="muted">Elige un participante para registrar las notas del jurado.</div>';}
+  const jp=juryTarget();
+  if(!jp){$('#juryBox').innerHTML='<div class="muted">Elige un participante para registrar las notas del jurado.</div>';}
   else{
-    const max=s.juryMax;const j=p.jury||[null,null,null];const js=juryStats(p);
-    $('#juryBox').innerHTML=s.juryNames.map((nm,i)=>`<div class="jrow"><div class="jname" title="${esc(nm)}">${esc(nm)}</div>
+    const max=s.juryMax;const j=jp.jury||[null,null,null];const js=juryStats(jp);
+    const other=p&&jp.id!==p.id;
+    $('#juryBox').innerHTML=`<div class="jwho">Votando a: <b>${esc(jp.name)}</b> · ${esc(jp.startup)}${other?` <button class="sm" data-jback="1">↩ Volver al que está en escena</button>`:''}</div>`
+      +s.juryNames.map((nm,i)=>`<div class="jrow"><div class="jname" title="${esc(nm)}">${esc(nm)}</div>
       <div class="jbtns" style="grid-template-columns:repeat(${max},1fr)">${Array.from({length:max},(_,k)=>k+1).map(v=>`<button data-j="${i}" data-v="${v}" class="${j[i]===v?'on':''}">${v}</button>`).join('')}</div></div>`).join('')
       +`<div class="jtotal">Total jurado: <b>${js.sum}</b> / ${js.count*max||3*max}${js.count<3?` · <span style="color:#fcd34d">faltan ${3-js.count} nota${3-js.count>1?'s':''}</span>`:' ✓'}${js.pct!=null?` · equivale a <b>${f1(js.pct)}</b>/100`:''}</div>`;
   }
@@ -890,17 +901,20 @@ function initAdmin(){
     const ps=state.participants;const i=ps.findIndex(p=>p.id===id);const p=ps[i];if(!p)return;
     switch(b.dataset.act){
       case 'select':selectParticipant(id);break;
+      case 'jury':juryPick(id);break;
       case 'up':if(i>0){[ps[i-1],ps[i]]=[ps[i],ps[i-1]];commit();}break;
       case 'down':if(i<ps.length-1){[ps[i+1],ps[i]]=[ps[i],ps[i+1]];commit();}break;
       case 'absent':p.absent=!p.absent;commit();break;
       case 'edit':openEdit(p);break;
       case 'del':
         if(busy&&state.stage.pid===id)return;
-        if(confirm(`¿Eliminar a ${p.name} (${p.startup})?`)){ps.splice(i,1);if(state.stage.pid===id){state.stage.pid=null;state.stage.phase='welcome';}commit();}
+        if(confirm(`¿Eliminar a ${p.name} (${p.startup})?`)){ps.splice(i,1);if(state.stage.pid===id){state.stage.pid=null;state.stage.phase='welcome';}if(state.juryPid===id)state.juryPid=null;commit();}
         break;
     }
   });
-  $('#juryBox').addEventListener('click',e=>{const b=e.target.closest('button[data-j]');if(b)setJury(+b.dataset.j,+b.dataset.v);});
+  $('#juryBox').addEventListener('click',e=>{
+    if(e.target.closest('button[data-jback]')){state.juryPid=state.stage.pid;commit();return;}
+    const b=e.target.closest('button[data-j]');if(b)setJury(+b.dataset.j,+b.dataset.v);});
   $('#btnTimer').onclick=timerToggle;
   $('#btnTimerReset').onclick=timerReset;
   $('#btnApplause').onclick=()=>runApplause(false);
@@ -924,11 +938,11 @@ function initAdmin(){
   $('#btnClearScores').onclick=()=>{
     if(busy||!confirm('¿Borrar todos los puntajes (aplausos y jurado)? Los participantes se conservan. Útil después de un ensayo.'))return;
     state.participants.forEach(p=>{p.applause=null;p.jury=[null,null,null];});
-    Object.assign(state.stage,{phase:'welcome',pid:null,reveal:0});resetTimer();commit();
+    state.juryPid=null;Object.assign(state.stage,{phase:'welcome',pid:null,reveal:0});resetTimer();commit();
   };
   $('#btnClearAll').onclick=()=>{
     if(busy||!confirm('¿Borrar TODO: participantes y puntajes? Los ajustes y la calibración se conservan.'))return;
-    state.participants=[];Object.assign(state.stage,{phase:'welcome',pid:null,reveal:0});resetTimer();commit();
+    state.participants=[];state.juryPid=null;Object.assign(state.stage,{phase:'welcome',pid:null,reveal:0});resetTimer();commit();
   };
 
   // Ajustes
