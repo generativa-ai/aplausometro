@@ -1078,7 +1078,9 @@ function initRemoteUi(){
       if(!confirm(`¿Regenerar el link de ${state.settings.juryNames[i]}? El link anterior dejará de funcionar y tendrás que enviarle el nuevo.`))return;
       const t=remote.tokens.slice();t[i]=rand(16);
       try{const arg=[null,null,null];arg[i]=t[i];await rpc(remote,'jury_set_slots',{p_key:remote.adminKey,p_tokens:arg});
-        remote.tokens=t;remote.names[i]=null;rsave();rMsg('Link regenerado.','ok');await remotePull();renderRemote();}
+        remote.tokens=t;remote.names[i]=null;rsave();
+        state.settings.juryNames[i]='Jurado '+(i+1);commit();
+        rMsg('Link regenerado y nombre restablecido.','ok');await remotePull();renderRemote();}
       catch(err){rMsg(rerrText(err),'bad');}}
   });
   $('#rCopyAdmin').onclick=async()=>{

@@ -45,7 +45,7 @@ Cada jurado vota desde su celular con su propio link, sin registrarse: solo escr
 
 - En **📲 Jurado remoto** copia o envía por WhatsApp el link de cada jurado. Abre el panel desde la dirección de Vercel para que los links funcionen.
 - **Votación abierta**: interruptor para abrir o cerrar la votación.
-- **Regenerar**: invalida el link de un jurado y crea uno nuevo.
+- **Regenerar**: invalida el link de un jurado, crea uno nuevo y borra su nombre (vuelve a "Jurado N"). Úsalo para quitar un nombre de prueba.
 
 ### Limpiar después de probar
 
