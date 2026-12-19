@@ -176,3 +176,67 @@ revoke all on function public.jury_claim(text), public.jury_check(text), public.
 grant execute on function public.jury_claim(text), public.jury_check(text), public.jury_set_slots(text, jsonb), public.jury_publish(text, jsonb),
   public.jury_get(text), public.jury_set_name(text, text), public.jury_vote(text, text, int), public.jury_pull(text), public.jury_reset_votes(text)
   to anon, authenticated;
+
+-- ============================================================================
+-- Pantalla del público en otra computadora
+-- El panel publica el estado de la pantalla y la otra computadora lo lee con su propio token.
+-- Es seguro volver a ejecutarlo.
+-- ============================================================================
+create table if not exists public.jury_screen (
+  id         int primary key default 1 check (id = 1),
+  token_hash text,
+  ver        bigint not null default 0,
+  data       jsonb  not null default '{}'::jsonb,
+  data_at    timestamptz not null default now(),
+  lvl        jsonb  not null default '{}'::jsonb
+);
+alter table public.jury_screen enable row level security;
+revoke all on public.jury_screen from anon, authenticated;
+
+create or replace function public.screen_set_token(p_key text, p_token text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform _jury_assert_admin(p_key);
+  if length(coalesce(p_token, '')) < 20 then raise exception 'weak_token' using errcode = 'P0001'; end if;
+  insert into jury_screen(id, token_hash) values (1, _jury_hash(p_token))
+  on conflict (id) do update set token_hash = excluded.token_hash;
+end $$;
+
+create or replace function public.screen_publish(p_key text, p_data jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform _jury_assert_admin(p_key);
+  if length(p_data::text) > 4000000 then raise exception 'too_big' using errcode = 'P0001'; end if;
+  insert into jury_screen(id, data, ver, data_at) values (1, p_data, 1, clock_timestamp())
+  on conflict (id) do update set data = excluded.data, ver = jury_screen.ver + 1, data_at = clock_timestamp();
+end $$;
+
+-- Nivel del medidor de aplausos en vivo (liviano: se llama varias veces por segundo).
+create or replace function public.screen_level(p_key text, p_lvl jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform _jury_assert_admin(p_key);
+  if length(p_lvl::text) > 200 then raise exception 'too_big' using errcode = 'P0001'; end if;
+  insert into jury_screen(id, lvl) values (1, p_lvl)
+  on conflict (id) do update set lvl = excluded.lvl;
+end $$;
+
+-- La pantalla pide el estado; solo recibe los datos si su versión (p_ver) cambió.
+create or replace function public.screen_get(p_token text, p_ver bigint default 0) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare r jury_screen;
+begin
+  select * into r from jury_screen where id = 1 and token_hash is not null and token_hash = _jury_hash(p_token);
+  if not found then raise exception 'invalid_token' using errcode = 'P0001'; end if;
+  return jsonb_build_object(
+    'ver', r.ver,
+    'now', (extract(epoch from clock_timestamp()) * 1000)::bigint,
+    'pub', (extract(epoch from r.data_at) * 1000)::bigint,
+    'lvl', r.lvl,
+    'data', case when r.ver <> coalesce(p_ver, 0) then r.data else null end);
+end $$;
+
+revoke all on function public.screen_set_token(text, text), public.screen_publish(text, jsonb),
+  public.screen_level(text, jsonb), public.screen_get(text, bigint) from public;
+grant execute on function public.screen_set_token(text, text), public.screen_publish(text, jsonb),
+  public.screen_level(text, jsonb), public.screen_get(text, bigint) to anon, authenticated;

@@ -39,6 +39,14 @@ Es una página estática (`index.html` + `config.js`), sin dependencias ni compi
    - ¿Hay que votar o corregir las notas de una startup que ya pasó? Pulsa **⚖ Jurado** en su fila: el panel del jurado cambia a esa startup sin tocar la pantalla del público ni el cronómetro. **↩ Volver al que está en escena** regresa al participante actual.
 5. **Ranking final** → **Revelar** 3.º, 2.º, ganador y tabla completa (R).
 
+## Pantalla del público en otra computadora
+
+En **📲 Jurado remoto** aparece el bloque **🖥 Pantalla del público en otra computadora** con un link. Ábrelo en Chrome en la otra computadora (proyector, otra laptop) y pulsa **F** para pantalla completa: muestra en línea el mismo contenido que la pantalla local (startups, cronómetro, aplausos en vivo, puntaje y podio) con ~1 s de retraso.
+
+- Requiere haber ejecutado la versión actual de `supabase/setup.sql` (es seguro volver a ejecutarlo). Si aparece un aviso rojo, ejecútalo y pulsa **Crear link de pantalla**.
+- El panel (la laptop con el micrófono) debe seguir abierto: es quien publica. El botón **🖥 Abrir pantalla del público** sigue funcionando para una segunda ventana en la misma computadora.
+- **Regenerar** invalida el link anterior de la pantalla. Trátalo como una contraseña.
+
 ## Votación remota del jurado
 
 Cada jurado vota desde su celular con su propio link, sin registrarse: solo escribe su nombre. Las notas llegan solas al panel y se suman al ranking.
